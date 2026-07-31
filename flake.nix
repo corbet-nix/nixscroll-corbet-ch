@@ -18,11 +18,30 @@
       url = "github:Diax170/scroll-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # nixhost IS an input, for exactly one thing: `lib.probeFact` (github:julian-corbet/
+    # nixhost-corbet-ch, `lib/facts.nix`) -- the shared, plain-function fix for the
+    # cross-namespace defensive-read defect class `home/scroll.nix`'s own
+    # `nixdesktopStartupProbe` leans on (see nixhost's own `lib/facts.nix` header).
+    # `probeFact` is closed over as a plain function argument (below), never `_module.args`, so
+    # a consumer importing `homeManagerModules.scroll` sees an ordinary module function and never
+    # needs to know `nixhost` exists. This is unrelated to how `nixdesktop.startup` itself is
+    # read: that stays a defensive, zero-flake-dependency probe -- only the `probeFact`
+    # MECHANISM is consumed from nixhost.
+    nixhost = {
+      url = "github:julian-corbet/nixhost-corbet-ch";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, scroll-flake }:
+  outputs = { self, nixpkgs, scroll-flake, nixhost }:
     let
       forAllSystems = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ];
+
+      # `probeFact` closed over here, before the module system ever sees the result -- see the
+      # `nixhost` input comment above. The exported value is a plain home-manager module function
+      # taking the usual `{ lib, config, ... }`; nothing about consuming it changes.
+      scrollModule = import ./home/scroll.nix { inherit (nixhost.lib) probeFact; };
     in
     {
       # ── PACKAGING (passthrough, see the input comment above) ────────────────────────────────
@@ -51,8 +70,8 @@
       # Installs nothing — see README. Reads no package by default; the one place it optionally
       # does (see `package` option in home/scroll.nix) never adds anything to home.packages.
       homeManagerModules = {
-        scroll = ./home/scroll.nix;
-        default = ./home/scroll.nix;
+        scroll = scrollModule;
+        default = scrollModule;
       };
 
       # ── CHECKS ────────────────────────────────────────────────────────────────────────────
@@ -67,13 +86,23 @@
       # no reader renders nothing and errors nowhere), and silent failures are what a check earns
       # its keep on.
       #
-      # This block used to continue "a malformed bindsym, by contrast, surfaces the moment scroll
-      # starts". That was WRONG, and it is why `config-accepted` below now exists: scroll logs a
-      # rejected directive to stderr and carries on, both at startup and under `--validate`, which
-      # exits 0 regardless. A bad directive surfaces nowhere unless something greps for it.
+      # A malformed bindsym does NOT surface the moment scroll starts: scroll logs a rejected
+      # directive to stderr and carries on, both at startup and under `--validate`, which exits 0
+      # regardless. A bad directive surfaces nowhere unless something greps for it -- which is
+      # why `config-accepted` below exists.
       checks = forAllSystems (system: {
         startup-contract = import ./checks/startup-contract.nix {
           pkgs = nixpkgs.legacyPackages.${system};
+          inherit scrollModule;
+        };
+        # Evaluates the nixdesktop.layouts/nixdesktop.monitors/nixdesktop.sessions translation --
+        # transform inversion, identity-with-spaces quoting, alias fan-out, disabled outputs,
+        # mode/modeline rendering, and the permittedDrmDevices passthrough. Nix inspecting Nix, same
+        # caveat as startup-contract: it proves this module renders what it INTENDS, not that
+        # scroll agrees -- config-accepted below is the one that asks the real binary.
+        layout-outputs = import ./checks/layout-outputs.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          inherit scrollModule;
         };
         # Runs the REAL binary against this module's own output. Everything else here is Nix
         # inspecting Nix, which cannot notice that scroll disagrees -- and it did, about ten
@@ -82,6 +111,7 @@
         config-accepted = import ./checks/config-accepted.nix {
           pkgs = nixpkgs.legacyPackages.${system};
           scroll = self.packages.${system}.scroll;
+          inherit scrollModule;
         };
       });
 
