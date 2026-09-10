@@ -3,11 +3,11 @@
     "cscroll": {
       "flake": false,
       "locked": {
-        "lastModified": 1788825919,
-        "narHash": "sha256-6XwoIHJHOwvH0Gh6mXJuLPRf27iiq0Bm9TvAkXaxFS8=",
+        "lastModified": 1789004440,
+        "narHash": "sha256-Fek+8Ub6Yi5og6wM2ZV1fUtfn6vS55ow+e+HNmP1yts=",
         "owner": "corbet-labs",
         "repo": "cscroll",
-        "rev": "889f49d5ee81e2c3b42096b04bb87a25cc7b9852",
+        "rev": "0e578b27c4f97bcec221bdafe7285bf07967346d",
         "type": "github"
       },
       "original": {
