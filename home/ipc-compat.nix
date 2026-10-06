@@ -7,13 +7,19 @@
 # generated Python, workspace synthesis, workspace-ID rewriting, empty-event
 # suppression or favourites policy.
 { self }:
-{ lib, config, pkgs, ... }:
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
 let
   cfg = config.programs.scroll.ipcCompat;
   defaultPackage = self.packages.${pkgs.stdenv.hostPlatform.system}.scroll;
-  favoriteArguments = lib.concatMap
-    (workspace: [ "--favorite" (toString workspace) ])
-    cfg.favorites;
+  favoriteArguments = lib.concatMap (workspace: [
+    "--favorite"
+    (toString workspace)
+  ]) cfg.favorites;
 in
 {
   options.programs.scroll.ipcCompat = {
@@ -25,8 +31,7 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = defaultPackage;
-      defaultText = lib.literalExpression
-        "inputs.nixscroll.packages.\${pkgs.stdenv.hostPlatform.system}.scroll";
+      defaultText = lib.literalExpression "inputs.nixscroll.packages.\${pkgs.stdenv.hostPlatform.system}.scroll";
       description = ''
         The cscroll package that provides bin/scroll-swayipc-compat. The package
         is referenced by absolute store path; the helper never depends on PATH
@@ -62,7 +67,14 @@ in
       type = lib.types.listOf lib.types.ints.unsigned;
       default = [ ];
       apply = lib.unique;
-      example = [ 0 1 2 3 4 5 ];
+      example = [
+        0
+        1
+        2
+        3
+        4
+        5
+      ];
       description = ''
         Non-negative numbered workspaces that the cscroll helper should retain for
         strict workspace clients. The helper rekeys real numbered workspaces,
@@ -85,7 +97,10 @@ in
     unsetVariables = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       readOnly = true;
-      default = [ "SCROLLSOCK" "I3SOCK" ];
+      default = [
+        "SCROLLSOCK"
+        "I3SOCK"
+      ];
       description = ''
         Variables a strict client's unit must unset. Scroll exports SCROLLSOCK,
         and Sway IPC libraries probe it before the SWAYSOCK value pointing at the
@@ -96,9 +111,7 @@ in
     command = lib.mkOption {
       type = lib.types.str;
       readOnly = true;
-      default = lib.concatStringsSep " " (
-        [ cfg.executable ] ++ favoriteArguments ++ [ cfg.socketPath ]
-      );
+      default = lib.concatStringsSep " " ([ cfg.executable ] ++ favoriteArguments ++ [ cfg.socketPath ]);
       description = ''
         Complete command for the proxy. Published for consumers that declare the
         service through another session-service owner and set enableService=false.

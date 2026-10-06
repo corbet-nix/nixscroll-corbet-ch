@@ -23,16 +23,38 @@
 # exactly why `checks/config-accepted.nix` also carries a virtualOutputs fixture through the REAL
 # binary: this file proves the module renders what it INTENDS, that one proves scroll accepts the
 # resulting `exec` line as valid config syntax at all.
-{ pkgs, lib ? pkgs.lib, scrollModule }:
+{
+  pkgs,
+  lib ? pkgs.lib,
+  scrollModule,
+}:
 let
   stubs = { lib, ... }: {
     options = {
-      xdg.configFile = lib.mkOption { type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything); default = { }; };
-      home.packages = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-      home.file = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
-      systemd.user = lib.mkOption { type = lib.types.anything; default = { }; };
-      assertions = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-      warnings = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
+      xdg.configFile = lib.mkOption {
+        type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+        default = { };
+      };
+      home.packages = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      home.file = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
+      systemd.user = lib.mkOption {
+        type = lib.types.anything;
+        default = { };
+      };
+      assertions = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      warnings = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+      };
     };
   };
 
@@ -40,28 +62,58 @@ let
   # `virtualOutputLines`/`permittedDrmDevices` read — same doctrine as checks/layout-outputs.nix's
   # own `withSession` (never the real nixdesktop module tree, see that file's header for why).
   withSession = extra: { lib, ... }: {
-    options.nixdesktop.sessions = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
+    options.nixdesktop.sessions = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = { };
+    };
     config = {
-      nixdesktop.sessions.primary = { permittedDevices = [ ]; deniedDevices = [ ]; virtualOutputs = [ ]; } // extra;
+      nixdesktop.sessions.primary = {
+        permittedDevices = [ ];
+        deniedDevices = [ ];
+        virtualOutputs = [ ];
+      }
+      // extra;
       programs.scroll.nixdesktop.session = "primary";
     };
   };
 
-  evalScroll = extra: (lib.evalModules {
-    modules = [ stubs scrollModule { programs.scroll.enable = true; } ] ++ extra;
-    specialArgs = { inherit pkgs; };
-  }).config;
+  evalScroll =
+    extra:
+    (lib.evalModules {
+      modules = [
+        stubs
+        scrollModule
+        { programs.scroll.enable = true; }
+      ]
+      ++ extra;
+      specialArgs = { inherit pkgs; };
+    }).config;
 
   render = extra: (evalScroll extra).xdg.configFile."scroll/config".text;
 
   has = haystack: needle: lib.hasInfix needle haystack;
 
-  oneOutput = render [ (withSession { virtualOutputs = [{ width = 1920; height = 1080; }]; }) ];
+  oneOutput = render [
+    (withSession {
+      virtualOutputs = [
+        {
+          width = 1920;
+          height = 1080;
+        }
+      ];
+    })
+  ];
   twoOutputs = render [
     (withSession {
       virtualOutputs = [
-        { width = 1920; height = 1080; }
-        { width = 2560; height = 1440; }
+        {
+          width = 1920;
+          height = 1080;
+        }
+        {
+          width = 2560;
+          height = 1440;
+        }
       ];
     })
   ];
@@ -75,8 +127,7 @@ let
     # comment, citing sway/server.c and backend/headless/output.c directly) — so the FIRST
     # virtual output this module creates must be addressed as HEADLESS-2, never HEADLESS-1.
     "the first declared virtual output is addressed as HEADLESS-2, never HEADLESS-1" =
-      has oneOutput ''output "HEADLESS-2" mode 1920x1080''
-      && !(has oneOutput "HEADLESS-1");
+      has oneOutput ''output "HEADLESS-2" mode 1920x1080'' && !(has oneOutput "HEADLESS-1");
 
     "a second declared virtual output is addressed as HEADLESS-3, in declaration order" =
       has twoOutputs ''output "HEADLESS-2" mode 1920x1080''
@@ -118,11 +169,11 @@ let
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) results);
 in
 # `pkgs.emptyFile`, not `pkgs.runCommand "..." {} "touch $out"` — same reasoning as
-  # checks/layout-outputs.nix and checks/startup-contract.nix: this check decides everything at
-  # evaluation time, and a system-dependent marker becomes a real foreign-arch build under
-  # `nix flake check --all-systems`.
-if failed == [ ]
-then pkgs.emptyFile
+# checks/layout-outputs.nix and checks/startup-contract.nix: this check decides everything at
+# evaluation time, and a system-dependent marker becomes a real foreign-arch build under
+# `nix flake check --all-systems`.
+if failed == [ ] then
+  pkgs.emptyFile
 else
   throw ''
     nixscroll: the nixdesktop.sessions.<name>.virtualOutputs -> create_output translation is wrong.

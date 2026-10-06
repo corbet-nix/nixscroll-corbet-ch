@@ -23,7 +23,11 @@
 # test: a bare `enable = true` renders five lines and would have caught none of the ten bugs. When
 # adding an option to home/scroll.nix, add it here too -- an option absent from this fixture is an
 # option no one has ever asked scroll about.
-{ pkgs, scroll, scrollModule }:
+{
+  pkgs,
+  scroll,
+  scrollModule,
+}:
 let
   lib = pkgs.lib;
 
@@ -32,13 +36,34 @@ let
   # surface fails by blaming the module for writing an option the stub forgot to declare.
   hmStub = { lib, ... }: {
     options = {
-      xdg.configFile = lib.mkOption { type = lib.types.attrsOf lib.types.attrs; default = { }; };
-      home.packages = lib.mkOption { type = lib.types.listOf lib.types.package; default = [ ]; };
-      home.sessionVariables = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
-      systemd.user.services = lib.mkOption { type = lib.types.attrsOf lib.types.attrs; default = { }; };
-      systemd.user.targets = lib.mkOption { type = lib.types.attrsOf lib.types.attrs; default = { }; };
-      assertions = lib.mkOption { type = lib.types.listOf lib.types.unspecified; default = [ ]; };
-      warnings = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
+      xdg.configFile = lib.mkOption {
+        type = lib.types.attrsOf lib.types.attrs;
+        default = { };
+      };
+      home.packages = lib.mkOption {
+        type = lib.types.listOf lib.types.package;
+        default = [ ];
+      };
+      home.sessionVariables = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
+      systemd.user.services = lib.mkOption {
+        type = lib.types.attrsOf lib.types.attrs;
+        default = { };
+      };
+      systemd.user.targets = lib.mkOption {
+        type = lib.types.attrsOf lib.types.attrs;
+        default = { };
+      };
+      assertions = lib.mkOption {
+        type = lib.types.listOf lib.types.unspecified;
+        default = [ ];
+      };
+      warnings = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+      };
     };
   };
 
@@ -51,8 +76,15 @@ let
         terminal = "foot";
         menu = "fuzzel";
         floatingModifier = "Mod4";
-        gaps = { inner = 6; outer = 3; };
-        focus = { wrapping = "no"; followsMouse = "yes"; onWindowActivation = "focus"; };
+        gaps = {
+          inner = 6;
+          outer = 3;
+        };
+        focus = {
+          wrapping = "no";
+          followsMouse = "yes";
+          onWindowActivation = "focus";
+        };
         # Every class in `validColorClasses`, so the assertion's whitelist and scroll's real
         # vocabulary are checked against each other rather than merely against themselves.
         colors = {
@@ -75,14 +107,25 @@ let
         defaultOrientation = "horizontal";
         defaultWidth = 0.5;
         defaultHeight = 1.0;
-        widths = [ 0.33 0.5 0.67 1.0 ];
-        heights = [ 0.5 1.0 ];
+        widths = [
+          0.33
+          0.5
+          0.67
+          1.0
+        ];
+        heights = [
+          0.5
+          1.0
+        ];
         cycleSizeWrap = true;
         alignResetAuto = true;
         maximizeIfSingle = true;
       };
 
-      animations = { enable = true; style = "scale"; };
+      animations = {
+        enable = true;
+        style = "scale";
+      };
       jump.labelKeys = "asdfghjkl";
       bar = {
         position = "top";
@@ -97,7 +140,10 @@ let
         scale = 1.0;
         layout.type = "horizontal";
       };
-      startup = [ "mako" "waybar" ];
+      startup = [
+        "mako"
+        "waybar"
+      ];
       xwayland = "enable";
 
       # Exercises the nixdisplay layout translation selected through the public
@@ -131,11 +177,20 @@ let
   # only `disable`.
   displayAndDesktopFixture = { lib, ... }: {
     options.nixdisplay = {
-      layouts = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
-      monitors = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
+      layouts = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
+      monitors = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
     };
     options.nixdesktop = {
-      sessions = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
+      sessions = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
     };
     config.nixdisplay = {
       monitors.la2306 = {
@@ -156,7 +211,10 @@ let
             mode = null;
             modeline = "148.50 1920 2008 2052 2200 1080 1084 1089 1125 +hsync +vsync";
             scale = 1.0;
-            position = { x = 0; y = 0; };
+            position = {
+              x = 0;
+              y = 0;
+            };
             transform = "90";
           }
           {
@@ -198,7 +256,10 @@ let
             mode = "1920x1080@60";
             modeline = null;
             scale = 2.0;
-            position = { x = 0; y = 1440; };
+            position = {
+              x = 0;
+              y = 1440;
+            };
             transform = "180";
           }
         ];
@@ -213,8 +274,14 @@ let
         permittedDevices = [ ];
         deniedDevices = [ ];
         virtualOutputs = [
-          { width = 1920; height = 1080; }
-          { width = 2560; height = 1440; }
+          {
+            width = 1920;
+            height = 1080;
+          }
+          {
+            width = 2560;
+            height = 1440;
+          }
         ];
       };
     };
@@ -229,70 +296,81 @@ let
   # real, locked `nixhost.lib.probeFact` before this check ever runs) -- see
   # checks/startup-contract.nix's own header for why this file never reaches for the raw
   # `../home/scroll.nix` path itself either.
-  rendered = (lib.evalModules {
-    modules = [ scrollModule hmStub displayAndDesktopFixture { _module.args.pkgs = pkgs; } fixture ];
-  }).config.xdg.configFile."scroll/config".text;
+  rendered =
+    (lib.evalModules {
+      modules = [
+        scrollModule
+        hmStub
+        displayAndDesktopFixture
+        { _module.args.pkgs = pkgs; }
+        fixture
+      ];
+    }).config.xdg.configFile."scroll/config".text;
 
   configFile = pkgs.writeText "scroll-fixture.config" rendered;
 in
 pkgs.runCommand "scroll-config-accepted"
-{
-  # dbus is not decoration: the `scroll` on PATH is a wrapper that execs `dbus-run-session`, so
-  # without dbus-daemon it dies with "failed to execute message bus daemon" before parsing anything.
-  # That was the SECOND way this check found to look green while testing nothing.
-  nativeBuildInputs = [ scroll pkgs.dbus ];
-  inherit configFile poison;
-} ''
-  # scroll ABORTS before it ever opens the config unless XDG_RUNTIME_DIR is set, and a build
-  # sandbox has no such variable. It exits printing one line -- "XDG_RUNTIME_DIR is not set in the
-  # environment. Aborting." -- which contains none of the strings this check greps for, so without
-  # these two lines the check passed a config containing a deliberately bogus directive and
-  # reported "every generated directive was accepted". Verified, not theorised.
-  export XDG_RUNTIME_DIR="$PWD/xdg"; mkdir -p "$XDG_RUNTIME_DIR"
-  export WLR_BACKENDS=headless
+  {
+    # dbus is not decoration: the `scroll` on PATH is a wrapper that execs `dbus-run-session`, so
+    # without dbus-daemon it dies with "failed to execute message bus daemon" before parsing anything.
+    # That was the SECOND way this check found to look green while testing nothing.
+    nativeBuildInputs = [
+      scroll
+      pkgs.dbus
+    ];
+    inherit configFile poison;
+  }
+  ''
+    # scroll ABORTS before it ever opens the config unless XDG_RUNTIME_DIR is set, and a build
+    # sandbox has no such variable. It exits printing one line -- "XDG_RUNTIME_DIR is not set in the
+    # environment. Aborting." -- which contains none of the strings this check greps for, so without
+    # these two lines the check passed a config containing a deliberately bogus directive and
+    # reported "every generated directive was accepted". Verified, not theorised.
+    export XDG_RUNTIME_DIR="$PWD/xdg"; mkdir -p "$XDG_RUNTIME_DIR"
+    export WLR_BACKENDS=headless
 
-  # scroll's wrapper otherwise execs `dbus-run-session`, which cannot start in a sandbox (no
-  # /etc/dbus-1/session.conf) and takes scroll down with it before it reads the config -- the THIRD
-  # early-abort this check hit. The wrapper's own first branch skips dbus entirely when this is
-  # set, handing straight off to the real binary. Validation never talks to the bus, so a bus that
-  # does not exist is the honest thing to declare here.
-  export DBUS_SESSION_BUS_ADDRESS="unix:path=/dev/null"
+    # scroll's wrapper otherwise execs `dbus-run-session`, which cannot start in a sandbox (no
+    # /etc/dbus-1/session.conf) and takes scroll down with it before it reads the config -- the THIRD
+    # early-abort this check hit. The wrapper's own first branch skips dbus entirely when this is
+    # set, handing straight off to the real binary. Validation never talks to the bus, so a bus that
+    # does not exist is the honest thing to declare here.
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=/dev/null"
 
-  # Neither invocation below tests scroll's exit status, on purpose: `--validate` returns 0 even
-  # when it has rejected every directive in the file, so stderr is the ONLY signal there is. Do not
-  # "simplify" these into `scroll -C && ...`; that stops testing anything.
-  errs() { grep -cE "Error on line|Unknown/invalid" "$1" || true; }
+    # Neither invocation below tests scroll's exit status, on purpose: `--validate` returns 0 even
+    # when it has rejected every directive in the file, so stderr is the ONLY signal there is. Do not
+    # "simplify" these into `scroll -C && ...`; that stops testing anything.
+    errs() { grep -cE "Error on line|Unknown/invalid" "$1" || true; }
 
-  # ── SELF-TEST FIRST ────────────────────────────────────────────────────────────────────────────
-  # Prove the validator actually parses configs in THIS environment before believing anything it
-  # says about ours. A green result from a validator that never ran is precisely the failure this
-  # check exists to catch, and the check is not entitled to exempt itself from it. If a future
-  # scroll grows another early-abort path, this fails loudly instead of going quietly green.
-  scroll --validate --config "$poison" > poison.log 2>&1 || true
-  if [ "$(errs poison.log)" -eq 0 ]; then
-    echo "FAIL: the self-test config was NOT rejected, so scroll never parsed it here."
-    echo "This check cannot report anything about the real config until that is fixed."
-    echo "--- what scroll said about the poison config ---"
-    cat poison.log
-    exit 1
-  fi
-  echo "self-test OK: scroll rejects a known-bad directive in this environment."
+    # ── SELF-TEST FIRST ────────────────────────────────────────────────────────────────────────────
+    # Prove the validator actually parses configs in THIS environment before believing anything it
+    # says about ours. A green result from a validator that never ran is precisely the failure this
+    # check exists to catch, and the check is not entitled to exempt itself from it. If a future
+    # scroll grows another early-abort path, this fails loudly instead of going quietly green.
+    scroll --validate --config "$poison" > poison.log 2>&1 || true
+    if [ "$(errs poison.log)" -eq 0 ]; then
+      echo "FAIL: the self-test config was NOT rejected, so scroll never parsed it here."
+      echo "This check cannot report anything about the real config until that is fixed."
+      echo "--- what scroll said about the poison config ---"
+      cat poison.log
+      exit 1
+    fi
+    echo "self-test OK: scroll rejects a known-bad directive in this environment."
 
-  # ── THE ACTUAL CHECK ───────────────────────────────────────────────────────────────────────────
-  echo "== validating the rendered config against $(scroll --version) =="
-  cat "$configFile"
-  scroll --validate --config "$configFile" > out.log 2>&1 || true
+    # ── THE ACTUAL CHECK ───────────────────────────────────────────────────────────────────────────
+    echo "== validating the rendered config against $(scroll --version) =="
+    cat "$configFile"
+    scroll --validate --config "$configFile" > out.log 2>&1 || true
 
-  # EGL/DRM/vulkan complaints are expected with no seat and no GPU and say nothing about the config.
-  if grep -E "Error on line|Unknown/invalid" out.log; then
-    echo
-    echo "FAIL: scroll rejected directives that programs.scroll generated."
-    echo "Each line above names the directive and the line it was emitted on. Either the option"
-    echo "should not exist (scroll has no such feature -- check all five of ITS man pages, not"
-    echo "sway's), or it renders the wrong spelling."
-    exit 1
-  fi
+    # EGL/DRM/vulkan complaints are expected with no seat and no GPU and say nothing about the config.
+    if grep -E "Error on line|Unknown/invalid" out.log; then
+      echo
+      echo "FAIL: scroll rejected directives that programs.scroll generated."
+      echo "Each line above names the directive and the line it was emitted on. Either the option"
+      echo "should not exist (scroll has no such feature -- check all five of ITS man pages, not"
+      echo "sway's), or it renders the wrong spelling."
+      exit 1
+    fi
 
-  echo "OK: every generated directive was accepted."
-  touch $out
-''
+    echo "OK: every generated directive was accepted."
+    touch $out
+  ''

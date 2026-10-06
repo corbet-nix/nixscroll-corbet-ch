@@ -1,7 +1,12 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # Evaluate the IPC integration module for real. Runtime protocol behaviour is
 # tested in cscroll; this check enforces the product boundary on the Nix side.
-{ pkgs, ipcCompatModule, scrollPackage, lib ? pkgs.lib }:
+{
+  pkgs,
+  ipcCompatModule,
+  scrollPackage,
+  lib ? pkgs.lib,
+}:
 let
   fakeCscroll = pkgs.writeShellScriptBin "scroll-swayipc-compat" "exit 0";
 
@@ -11,25 +16,44 @@ let
         type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
         default = { };
       };
-      systemd.user = lib.mkOption { type = lib.types.anything; default = { }; };
-      assertions = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-      warnings = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
+      systemd.user = lib.mkOption {
+        type = lib.types.anything;
+        default = { };
+      };
+      assertions = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      warnings = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+      };
     };
   };
 
-  evalWith = settings: (lib.evalModules {
-    specialArgs = { inherit pkgs; };
-    modules = [
-      stubs
-      ipcCompatModule
-      { programs.scroll.ipcCompat = { package = fakeCscroll; } // settings; }
-    ];
-  }).config;
+  evalWith =
+    settings:
+    (lib.evalModules {
+      specialArgs = { inherit pkgs; };
+      modules = [
+        stubs
+        ipcCompatModule
+        {
+          programs.scroll.ipcCompat = {
+            package = fakeCscroll;
+          }
+          // settings;
+        }
+      ];
+    }).config;
 
   enabled = evalWith { enable = true; };
   cfg = enabled.programs.scroll.ipcCompat;
   unit = enabled.systemd.user.services.scroll-ipc-compat;
-  noService = evalWith { enable = true; enableService = false; };
+  noService = evalWith {
+    enable = true;
+    enableService = false;
+  };
   off = evalWith { enable = false; };
   renamed = evalWith {
     enable = true;
@@ -38,15 +62,22 @@ let
   };
   withFavorites = evalWith {
     enable = true;
-    favorites = [ 0 1 2 2 5 0 ];
+    favorites = [
+      0
+      1
+      2
+      2
+      5
+      0
+    ];
   };
   moduleSource = builtins.readFile ../home/ipc-compat.nix;
   flakeSource = builtins.readFile ../flake.nix;
   packageBuildCommand = builtins.unsafeDiscardStringContext (scrollPackage.buildCommand or "");
   pythonPath = builtins.unsafeDiscardStringContext (toString pkgs.python3);
-  nativeBuildInputPaths = map
-    (input: builtins.unsafeDiscardStringContext (toString input))
-    (scrollPackage.nativeBuildInputs or [ ]);
+  nativeBuildInputPaths = map (input: builtins.unsafeDiscardStringContext (toString input)) (
+    scrollPackage.nativeBuildInputs or [ ]
+  );
   mesaEnvironment = scrollPackage.passthru.nixscrollMesaEnvironment or { };
   mesaPath = builtins.unsafeDiscardStringContext (toString pkgs.mesa);
   has = haystack: needle: lib.hasInfix needle haystack;
@@ -60,7 +91,11 @@ let
       && cfg.command == "${fakeCscroll}/bin/scroll-swayipc-compat %t/scroll-swaycompat.sock";
     "the executable path is read-only" =
       !(builtins.tryEval
-        (evalWith { enable = true; executable = "/tmp/not-cscroll"; }).programs.scroll.ipcCompat.executable).success;
+        (evalWith {
+          enable = true;
+          executable = "/tmp/not-cscroll";
+        }).programs.scroll.ipcCompat.executable
+      ).success;
     "the module renders no proxy source file" = enabled.xdg.configFile == { };
     "the Nix module embeds no runtime implementation" =
       !(has moduleSource "shimSource")
@@ -68,13 +103,23 @@ let
       && !(has moduleSource "FAVOURITES =")
       && !(has moduleSource "def rewrite_layouts");
     "workspace favourites select cscroll's packaged policy" =
-      withFavorites.programs.scroll.ipcCompat.favorites == [ 0 1 2 5 ]
-      && withFavorites.programs.scroll.ipcCompat.command
-      == "${fakeCscroll}/bin/scroll-swayipc-compat --favorite 0 --favorite 1 --favorite 2 --favorite 5 %t/scroll-swaycompat.sock"
+      withFavorites.programs.scroll.ipcCompat.favorites == [
+        0
+        1
+        2
+        5
+      ]
+      &&
+        withFavorites.programs.scroll.ipcCompat.command
+        == "${fakeCscroll}/bin/scroll-swayipc-compat --favorite 0 --favorite 1 --favorite 2 --favorite 5 %t/scroll-swaycompat.sock"
       && !(cfg ? interpreter);
     "workspace favourites must be non-negative" =
       !(builtins.tryEval
-        (evalWith { enable = true; favorites = [ (-1) ]; }).programs.scroll.ipcCompat.command).success;
+        (evalWith {
+          enable = true;
+          favorites = [ (-1) ];
+        }).programs.scroll.ipcCompat.command
+      ).success;
 
     # The source follows are the package boundary. The outer build gate both
     # checks that cscroll installed the helper and makes its interpreter a
@@ -89,7 +134,7 @@ let
     "Python is available only to patch the installed helper shebang" =
       lib.elem pythonPath nativeBuildInputPaths
       && has packageBuildCommand ''patchShebangs "$helper"''
-      && has packageBuildCommand ''expected='#!${pythonPath}/bin/python3'';
+      && has packageBuildCommand "expected='#!${pythonPath}/bin/python3";
     "package build fails closed when cscroll omits the helper" =
       has packageBuildCommand ''helper="$out/bin/scroll-swayipc-compat"''
       && has packageBuildCommand ''if [[ ! -x "$helper" ]]'';
@@ -100,8 +145,7 @@ let
     "only scroll receives the portable Nix Mesa runtime environment" =
       builtins.unsafeDiscardStringContext (mesaEnvironment.eglVendor or "")
       == "${mesaPath}/share/glvnd/egl_vendor.d/50_mesa.json"
-      && builtins.unsafeDiscardStringContext (mesaEnvironment.libglDrivers or "")
-      == "${mesaPath}/lib/dri"
+      && builtins.unsafeDiscardStringContext (mesaEnvironment.libglDrivers or "") == "${mesaPath}/lib/dri"
       && has flakeSource "extraSessionCommands = ''"
       && has flakeSource "export __EGL_VENDOR_LIBRARY_FILENAMES="
       && has flakeSource "export LIBGL_DRIVERS_PATH=";
@@ -116,10 +160,17 @@ let
       renamed.programs.scroll.ipcCompat.socketPath == "%t/compat.sock"
       && lib.hasSuffix " %t/compat.sock" renamed.programs.scroll.ipcCompat.command;
     "strict clients are told which bypass variables to unset" =
-      cfg.unsetVariables == [ "SCROLLSOCK" "I3SOCK" ];
+      cfg.unsetVariables == [
+        "SCROLLSOCK"
+        "I3SOCK"
+      ];
     "unsetVariables is read-only" =
       !(builtins.tryEval
-        (evalWith { enable = true; unsetVariables = [ ]; }).programs.scroll.ipcCompat.unsetVariables).success;
+        (evalWith {
+          enable = true;
+          unsetVariables = [ ];
+        }).programs.scroll.ipcCompat.unsetVariables
+      ).success;
 
     # Type=notify is a runtime contract implemented by cscroll. It makes a
     # dependent client's After= wait for the bound socket rather than execve().
@@ -142,8 +193,8 @@ let
 
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) results);
 in
-if failed == [ ]
-then pkgs.emptyFile
+if failed == [ ] then
+  pkgs.emptyFile
 else
   throw ''
     nixscroll: the cscroll IPC integration boundary is broken. Failing assertions:

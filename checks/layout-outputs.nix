@@ -24,7 +24,11 @@
 # `aliases.*.identifier` on a monitor; `monitor`/`connector`/`match`/`enable`/`mode`/`modeline`/
 # `scale`/`position`/`transform` on a layout output; `permittedDevices` on a session; `address`/
 # `cardPath`/`renderPath` on a nixgpu device entry).
-{ pkgs, lib ? pkgs.lib, scrollModule }:
+{
+  pkgs,
+  lib ? pkgs.lib,
+  scrollModule,
+}:
 let
   stubs = { lib, ... }: {
     options = {
@@ -32,11 +36,26 @@ let
         type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
         default = { };
       };
-      home.packages = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-      home.file = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
-      systemd.user = lib.mkOption { type = lib.types.anything; default = { }; };
-      assertions = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-      warnings = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
+      home.packages = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      home.file = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
+      systemd.user = lib.mkOption {
+        type = lib.types.anything;
+        default = { };
+      };
+      assertions = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      warnings = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+      };
     };
   };
 
@@ -46,11 +65,20 @@ let
   # contained module rather than three things a caller must remember to wire together.
   withLayout = outputs: monitors: { lib, ... }: {
     options.nixdisplay = {
-      layouts = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
-      monitors = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
+      layouts = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
+      monitors = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
     };
     config = {
-      nixdisplay.layouts.desk = { description = "fixture"; inherit outputs; };
+      nixdisplay.layouts.desk = {
+        description = "fixture";
+        inherit outputs;
+      };
       nixdisplay.monitors = monitors;
       programs.scroll.nixdesktop.layout = "desk";
     };
@@ -62,11 +90,20 @@ let
   # fallback).
   withLegacyLayout = outputs: monitors: { lib, ... }: {
     options.nixdesktop = {
-      layouts = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
-      monitors = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
+      layouts = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
+      monitors = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
     };
     config = {
-      nixdesktop.layouts.desk = { description = "legacy fixture"; inherit outputs; };
+      nixdesktop.layouts.desk = {
+        description = "legacy fixture";
+        inherit outputs;
+      };
       nixdesktop.monitors = monitors;
       programs.scroll.nixdesktop.layout = "desk";
     };
@@ -76,21 +113,35 @@ let
   # matching, but the monitor table exists only in its legacy home. This independently proves the
   # monitor probe has no legacy fallback instead of short-circuiting on an unresolved layout first.
   withLegacyMonitors = outputs: monitors: { lib, ... }: {
-    options.nixdisplay.layouts =
-      lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
-    options.nixdesktop.monitors =
-      lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
+    options.nixdisplay.layouts = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = { };
+    };
+    options.nixdesktop.monitors = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = { };
+    };
     config = {
-      nixdisplay.layouts.desk = { description = "current layout with legacy monitors"; inherit outputs; };
+      nixdisplay.layouts.desk = {
+        description = "current layout with legacy monitors";
+        inherit outputs;
+      };
       nixdesktop.monitors = monitors;
       programs.scroll.nixdesktop.layout = "desk";
     };
   };
 
-  evalScroll = extra: (lib.evalModules {
-    modules = [ stubs scrollModule { programs.scroll.enable = true; } ] ++ extra;
-    specialArgs = { inherit pkgs; };
-  }).config;
+  evalScroll =
+    extra:
+    (lib.evalModules {
+      modules = [
+        stubs
+        scrollModule
+        { programs.scroll.enable = true; }
+      ]
+      ++ extra;
+      specialArgs = { inherit pkgs; };
+    }).config;
 
   render = extra: (evalScroll extra).xdg.configFile."scroll/config".text;
 
@@ -107,7 +158,7 @@ let
     aliases = [ ];
   };
   dellWithAlias = dell // {
-    aliases = [{ identifier = "Dell Inc. DELL U4323QE (USB-C) 9BQR2P3"; }];
+    aliases = [ { identifier = "Dell Inc. DELL U4323QE (USB-C) 9BQR2P3"; } ];
   };
 
   # A complete output entry, matching modules/layouts.nix's own output submodule shape field for
@@ -139,25 +190,29 @@ let
   # (like `disabledCfg` above, whose mode/scale/position are all already null) that would pass the
   # same check by coincidence.
   richDisabledCfg = render [
-    (withLayout
-      [
-        (base // {
+    (withLayout [
+      (
+        base
+        // {
           enable = false;
           mode = "1920x1080@60";
           scale = 1.5;
-          position = { x = 1920; y = 0; };
+          position = {
+            x = 1920;
+            y = 0;
+          };
           transform = "90";
-        })
-      ]
-      { dell = dell; })
+        }
+      )
+    ] { dell = dell; })
   ];
 
   # `connector` matching needs no monitor table entry at all, which is its own fixture, written
   # out fully rather than merged with `base` (whose `monitor = "dell"` would otherwise leave a
   # dangling, unused reference in the fixture).
   connectorOnlyCfg = render [
-    (withLayout
-      [{
+    (withLayout [
+      {
         monitor = null;
         connector = "DP-1";
         match = "connector";
@@ -167,8 +222,8 @@ let
         scale = null;
         position = null;
         transform = "normal";
-      }]
-      { })
+      }
+    ] { })
   ];
 
   # A stand-in for `nixgpu.stableDevicePaths.devices` -- see this file's header for why the real
@@ -192,7 +247,10 @@ let
     # like the real nixgpu module's own `types.submodule` per-device option (lazy per-attribute,
     # never decomposed by the merge machinery itself) -- the shape this test needs to prove
     # `tryEval` against the real failure mode rather than against an artifact of the stub's typing.
-    options.nixgpu.stableDevicePaths.devices = lib.mkOption { type = lib.types.attrsOf lib.types.unspecified; default = { }; };
+    options.nixgpu.stableDevicePaths.devices = lib.mkOption {
+      type = lib.types.attrsOf lib.types.unspecified;
+      default = { };
+    };
     config.nixgpu.stableDevicePaths.devices = devices;
   };
 
@@ -218,9 +276,15 @@ let
   };
 
   withSession = permittedDevices: { lib, ... }: {
-    options.nixdesktop.sessions = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
+    options.nixdesktop.sessions = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = { };
+    };
     config = {
-      nixdesktop.sessions.primary = { inherit permittedDevices; deniedDevices = [ ]; };
+      nixdesktop.sessions.primary = {
+        inherit permittedDevices;
+        deniedDevices = [ ];
+      };
       programs.scroll.nixdesktop.session = "primary";
     };
   };
@@ -268,8 +332,7 @@ let
     # position/transform to real, non-null values specifically so there is something to leak.
     "enable = false renders scroll's own disable directive" =
       has disabledCfg ''output "Dell Inc. DELL U4323QE 9BQR2P3" disable'';
-    "an enabled output emits no disable line at all" =
-      !(has identityCfg "disable");
+    "an enabled output emits no disable line at all" = !(has identityCfg "disable");
     "a disabled output renders ONLY disable -- mode/scale/position/transform are all suppressed, not merely absent because they happened to be null" =
       has richDisabledCfg ''output "Dell Inc. DELL U4323QE 9BQR2P3" disable''
       && !(has richDisabledCfg "transform")
@@ -286,73 +349,83 @@ let
     # `checks/config-accepted.nix`) that `--custom` names an unlisted/custom MODELINE, not "a mode
     # written by hand" -- `mode 1920x1080@60Hz` and `mode 1920x1080` are both plain, ordinary modes
     # scroll accepts without it.
-    "modeline is passed through verbatim, including sync polarity" =
-      has
-        (render [
-          (withLayout
-            [
-              (base // {
-                modeline = "148.50 1920 2008 2052 2200 1080 1084 1089 1125 +hsync +vsync";
-              })
-            ]
-            { dell = dell; })
-        ])
-        "modeline 148.50 1920 2008 2052 2200 1080 1084 1089 1125 +hsync +vsync";
+    "modeline is passed through verbatim, including sync polarity" = has (render [
+      (withLayout [
+        (
+          base
+          // {
+            modeline = "148.50 1920 2008 2052 2200 1080 1084 1089 1125 +hsync +vsync";
+          }
+        )
+      ] { dell = dell; })
+    ]) "modeline 148.50 1920 2008 2052 2200 1080 1084 1089 1125 +hsync +vsync";
 
-    "a bare mode gains scroll's required Hz suffix" =
-      has
-        (render [ (withLayout [ (base // { mode = "1920x1080@60"; }) ] { dell = dell; }) ])
-        "mode 1920x1080@60Hz";
+    "a bare mode gains scroll's required Hz suffix" = has (render [
+      (withLayout [ (base // { mode = "1920x1080@60"; }) ] { dell = dell; })
+    ]) "mode 1920x1080@60Hz";
 
     "a mode with no refresh rate is passed through with no Hz appended" =
-      has
-        (render [ (withLayout [ (base // { mode = "1920x1080"; }) ] { dell = dell; }) ])
-        "mode 1920x1080"
-      && !(has
-        (render [ (withLayout [ (base // { mode = "1920x1080"; }) ] { dell = dell; }) ])
-        "Hz");
+      has (render [
+        (withLayout [ (base // { mode = "1920x1080"; }) ] { dell = dell; })
+      ]) "mode 1920x1080"
+      && !(has (render [ (withLayout [ (base // { mode = "1920x1080"; }) ] { dell = dell; }) ]) "Hz");
 
     "modeline takes precedence over mode when both are somehow set" =
-      !(has
-        (render [
-          (withLayout
-            [
-              (base // {
-                mode = "1920x1080@60";
-                modeline = "148.50 1920 2008 2052 2200 1080 1084 1089 1125 +hsync +vsync";
-              })
-            ]
-            { dell = dell; })
-        ])
-        "mode 1920x1080@60Hz");
+      !(has (render [
+        (withLayout [
+          (
+            base
+            // {
+              mode = "1920x1080@60";
+              modeline = "148.50 1920 2008 2052 2200 1080 1084 1089 1125 +hsync +vsync";
+            }
+          )
+        ] { dell = dell; })
+      ]) "mode 1920x1080@60Hz");
 
     # ── SCALE AND POSITION ───────────────────────────────────────────────────────────────────
     "scale and position render as scroll's own directives" =
-      has
-        (render [
-          (withLayout
-            [ (base // { scale = 1.5; position = { x = 1920; y = 0; }; }) ]
-            { dell = dell; })
-        ])
-        "scale 1.5"
-      && has
-        (render [
-          (withLayout
-            [ (base // { scale = 1.5; position = { x = 1920; y = 0; }; }) ]
-            { dell = dell; })
-        ])
-        "position 1920 0";
+      has (render [
+        (withLayout [
+          (
+            base
+            // {
+              scale = 1.5;
+              position = {
+                x = 1920;
+                y = 0;
+              };
+            }
+          )
+        ] { dell = dell; })
+      ]) "scale 1.5"
+      && has (render [
+        (withLayout [
+          (
+            base
+            // {
+              scale = 1.5;
+              position = {
+                x = 1920;
+                y = 0;
+              };
+            }
+          )
+        ] { dell = dell; })
+      ]) "position 1920 0";
 
     # ── NO nixdisplay AT ALL: renders nothing extra, never an error ─────────────────────────
     "with no nixdisplay composed and no layout named, this module still evaluates and renders nothing extra" =
-      let cfg = render [ ]; in
+      let
+        cfg = render [ ];
+      in
       !(has cfg "output \"Dell") && !(has cfg "output \"DP-1\"") && lib.stringLength cfg > 100;
 
     "nixdisplay resolves layouts while legacy nixdesktop layouts and monitors alone do not" =
       let
-        ours = lib.filter
-          (x: has x.message "programs.scroll.nixdesktop.layout")
-          legacyNamespaceEval.assertions;
+        ours = lib.filter (
+          x: has x.message "programs.scroll.nixdesktop.layout"
+        ) legacyNamespaceEval.assertions;
       in
       has identityCfg ''output "Dell Inc. DELL U4323QE 9BQR2P3"''
       && !(has legacyNamespaceCfg ''output "Dell Inc. DELL U4323QE 9BQR2P3"'')
@@ -373,7 +446,9 @@ let
     # is this module's WARNING to raise (proven by the two cases below), not an assertion to
     # duplicate.
     "a monitor slug absent from the monitors table renders no stanza, not a crash" =
-      let cfg = render [ (withLayout [ base ] { }) ]; in
+      let
+        cfg = render [ (withLayout [ base ] { }) ];
+      in
       lib.isString cfg && !(has cfg "output \"Dell");
 
     # ── FACT-WIRING: the warnings this module raises when nixdisplay/nixdesktop is only PARTLY composed ──
@@ -395,22 +470,44 @@ let
     # check.
     "nixdisplay.layouts composed but renamed still warns (the TABLE moved, not the name)" =
       let
-        w = (evalScroll [
-          { options.nixdisplay.autolayouts = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; }; }
-          { config.nixdisplay.autolayouts.desk = { description = "fixture"; outputs = [ ]; }; }
-          { config.programs.scroll.nixdesktop.layout = "desk"; }
-        ]).warnings;
+        w =
+          (evalScroll [
+            {
+              options.nixdisplay.autolayouts = lib.mkOption {
+                type = lib.types.attrsOf lib.types.anything;
+                default = { };
+              };
+            }
+            {
+              config.nixdisplay.autolayouts.desk = {
+                description = "fixture";
+                outputs = [ ];
+              };
+            }
+            { config.programs.scroll.nixdesktop.layout = "desk"; }
+          ]).warnings;
         ours = lib.filter (m: has m "nixdisplay.layouts") w;
       in
       lib.length ours == 1;
 
     "nixdesktop.sessions composed but renamed still warns (the TABLE moved, not the name)" =
       let
-        w = (evalScroll [
-          { options.nixdesktop.autosessions = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; }; }
-          { config.nixdesktop.autosessions.primary = { permittedDevices = [ ]; deniedDevices = [ ]; }; }
-          { config.programs.scroll.nixdesktop.session = "primary"; }
-        ]).warnings;
+        w =
+          (evalScroll [
+            {
+              options.nixdesktop.autosessions = lib.mkOption {
+                type = lib.types.attrsOf lib.types.anything;
+                default = { };
+              };
+            }
+            {
+              config.nixdesktop.autosessions.primary = {
+                permittedDevices = [ ];
+                deniedDevices = [ ];
+              };
+            }
+            { config.programs.scroll.nixdesktop.session = "primary"; }
+          ]).warnings;
         ours = lib.filter (m: has m "nixdesktop.sessions") w;
       in
       lib.length ours == 1;
@@ -424,21 +521,43 @@ let
     # both are "this name does not resolve" from the caller's point of view.
     "naming a layout absent from a declared (non-empty) table fails the build, naming the declared ones" =
       let
-        a = (evalScroll [
-          { options.nixdisplay.layouts = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; }; }
-          { config.nixdisplay.layouts.desk = { description = "fixture"; outputs = [ ]; }; }
-          { config.programs.scroll.nixdesktop.layout = "typo-desk"; }
-        ]).assertions;
+        a =
+          (evalScroll [
+            {
+              options.nixdisplay.layouts = lib.mkOption {
+                type = lib.types.attrsOf lib.types.anything;
+                default = { };
+              };
+            }
+            {
+              config.nixdisplay.layouts.desk = {
+                description = "fixture";
+                outputs = [ ];
+              };
+            }
+            { config.programs.scroll.nixdesktop.layout = "typo-desk"; }
+          ]).assertions;
         ours = lib.filter (x: has x.message "programs.scroll.nixdesktop.layout") a;
       in
       lib.length ours == 1 && !(lib.head ours).assertion && has (lib.head ours).message "desk";
 
     "naming NO layout at all (null, the default) raises no failing assertion of our own" =
       let
-        a = (evalScroll [
-          { options.nixdisplay.layouts = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; }; }
-          { config.nixdisplay.layouts.desk = { description = "fixture"; outputs = [ ]; }; }
-        ]).assertions;
+        a =
+          (evalScroll [
+            {
+              options.nixdisplay.layouts = lib.mkOption {
+                type = lib.types.attrsOf lib.types.anything;
+                default = { };
+              };
+            }
+            {
+              config.nixdisplay.layouts.desk = {
+                description = "fixture";
+                outputs = [ ];
+              };
+            }
+          ]).assertions;
       in
       lib.filter (x: has x.message "programs.scroll.nixdesktop.layout") a == [ ];
 
@@ -450,34 +569,56 @@ let
     # `nixdisplay` except the option `programs.scroll.nixdesktop.layout` itself declares.
     "naming a layout with nixdisplay not composed at all fails the build, not silently" =
       let
-        a = (evalScroll [{ config.programs.scroll.nixdesktop.layout = "docked"; }]).assertions;
+        a = (evalScroll [ { config.programs.scroll.nixdesktop.layout = "docked"; } ]).assertions;
         ours = lib.filter (x: has x.message "programs.scroll.nixdesktop.layout") a;
       in
       lib.length ours == 1 && !(lib.head ours).assertion;
 
     "naming a session absent from a declared (non-empty) table fails the build, naming the declared ones" =
       let
-        a = (evalScroll [
-          { options.nixdesktop.sessions = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; }; }
-          { config.nixdesktop.sessions.primary = { permittedDevices = [ ]; deniedDevices = [ ]; }; }
-          { config.programs.scroll.nixdesktop.session = "typo-primary"; }
-        ]).assertions;
+        a =
+          (evalScroll [
+            {
+              options.nixdesktop.sessions = lib.mkOption {
+                type = lib.types.attrsOf lib.types.anything;
+                default = { };
+              };
+            }
+            {
+              config.nixdesktop.sessions.primary = {
+                permittedDevices = [ ];
+                deniedDevices = [ ];
+              };
+            }
+            { config.programs.scroll.nixdesktop.session = "typo-primary"; }
+          ]).assertions;
         ours = lib.filter (x: has x.message "programs.scroll.nixdesktop.session") a;
       in
       lib.length ours == 1 && !(lib.head ours).assertion && has (lib.head ours).message "primary";
 
     "naming NO session at all (null, the default) raises no failing assertion of our own" =
       let
-        a = (evalScroll [
-          { options.nixdesktop.sessions = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; }; }
-          { config.nixdesktop.sessions.primary = { permittedDevices = [ ]; deniedDevices = [ ]; }; }
-        ]).assertions;
+        a =
+          (evalScroll [
+            {
+              options.nixdesktop.sessions = lib.mkOption {
+                type = lib.types.attrsOf lib.types.anything;
+                default = { };
+              };
+            }
+            {
+              config.nixdesktop.sessions.primary = {
+                permittedDevices = [ ];
+                deniedDevices = [ ];
+              };
+            }
+          ]).assertions;
       in
       lib.filter (x: has x.message "programs.scroll.nixdesktop.session") a == [ ];
 
     "naming a session with nixdesktop not composed at all fails the build, not silently" =
       let
-        a = (evalScroll [{ config.programs.scroll.nixdesktop.session = "primary"; }]).assertions;
+        a = (evalScroll [ { config.programs.scroll.nixdesktop.session = "primary"; } ]).assertions;
         ours = lib.filter (x: has x.message "programs.scroll.nixdesktop.session") a;
       in
       lib.length ours == 1 && !(lib.head ours).assertion;
@@ -486,7 +627,10 @@ let
     "permittedDrmDevices resolves nixdesktop.sessions.<name>.permittedDevices names to nixgpu's cardPath, in claim order" =
       (evalScroll [
         (withNixgpuDevices nixgpuDevices)
-        (withSession [ "amd" "evdi0" ])
+        (withSession [
+          "amd"
+          "evdi0"
+        ])
       ]).programs.scroll.nixdesktop.permittedDrmDevices == [
         "/dev/dri/by-path/pci-0000:0a:00.0-card"
         "/dev/dri/by-path/platform-evdi.0-card"
@@ -498,7 +642,10 @@ let
     "a permitted device name absent from nixgpu's inventory is dropped, not thrown" =
       (evalScroll [
         (withNixgpuDevices nixgpuDevices)
-        (withSession [ "amd" "ghost" ])
+        (withSession [
+          "amd"
+          "ghost"
+        ])
       ]).programs.scroll.nixdesktop.permittedDrmDevices == [ "/dev/dri/by-path/pci-0000:0a:00.0-card" ];
 
     # THE TRAP-1 CASE: a device the inventory DOES contain but that declares no `address` throws
@@ -510,7 +657,10 @@ let
     "a permitted device present in the inventory but missing an address is dropped, not a build failure" =
       (evalScroll [
         (withNixgpuDevices nixgpuDevices)
-        (withSession [ "noAddress" "amd" ])
+        (withSession [
+          "noAddress"
+          "amd"
+        ])
       ]).programs.scroll.nixdesktop.permittedDrmDevices == [ "/dev/dri/by-path/pci-0000:0a:00.0-card" ];
 
     "with a session named but no nixgpu inventory composed at all, every permitted name drops silently rather than crashing" =
@@ -520,10 +670,10 @@ let
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) results);
 in
 # `pkgs.emptyFile`, not `pkgs.runCommand "..." {} "touch $out"` — see `checks/startup-contract.nix`
-  # for the full reasoning: this check decides everything at evaluation time, and a system-dependent
-  # marker becomes a real foreign-arch build under `nix flake check --all-systems`.
-if failed == [ ]
-then pkgs.emptyFile
+# for the full reasoning: this check decides everything at evaluation time, and a system-dependent
+# marker becomes a real foreign-arch build under `nix flake check --all-systems`.
+if failed == [ ] then
+  pkgs.emptyFile
 else
   throw ''
     nixscroll: the nixdisplay layout/monitor + nixdesktop session translation is wrong. Failing assertions:

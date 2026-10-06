@@ -39,14 +39,24 @@
     };
   };
 
-  outputs = { self, nixpkgs, cscroll, scroll-flake, nixhost, ... }:
+  outputs =
+    {
+      self,
+      nixpkgs,
+      cscroll,
+      scroll-flake,
+      nixhost,
+      ...
+    }:
     let
-      forAllSystems = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ];
+      forAllSystems = nixpkgs.lib.genAttrs [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
 
       runtimeManifest =
         let
-          parsed = builtins.fromTOML
-            (builtins.readFile "${cscroll}/runtime-components.toml");
+          parsed = builtins.fromTOML (builtins.readFile "${cscroll}/runtime-components.toml");
         in
         assert parsed.schema == 1;
         assert builtins.isList parsed.component;
@@ -68,7 +78,8 @@
       # hardware-specific Vulkan ICD. cscroll's temporary IPC helper is a Python program installed
       # by the Meson build. Python is a native build input solely so patchShebangs can write one
       # absolute store interpreter into that helper; it is not added to Scroll's runtime PATH.
-      packages = forAllSystems (system:
+      packages = forAllSystems (
+        system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
           mesaEnvironment = {
@@ -121,7 +132,8 @@
         {
           inherit scroll;
           default = scroll;
-        });
+        }
+      );
 
       # ── SYSTEM SIDE ───────────────────────────────────────────────────────────────────────
       # Installs the package plus every required external component from
@@ -170,81 +182,85 @@
       # directive to stderr and carries on, both at startup and under `--validate`, which exits 0
       # regardless. A bad directive surfaces nowhere unless something greps for it -- which is
       # why `config-accepted` below exists.
-      checks = forAllSystems (system: {
-        startup-contract = import ./checks/startup-contract.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          inherit scrollModule;
-        };
-        # Evaluates the IPC integration module and proves it references cscroll's executable rather
-        # than embedding runtime code or workspace policy in Nix.
-        ipc-compat = import ./checks/ipc-compat.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          inherit ipcCompatModule;
-          scrollPackage = self.packages.${system}.scroll;
-        };
-        # Evaluates the nixdisplay.layouts/nixdisplay.monitors/nixdesktop.sessions translation --
-        # transform inversion, identity-with-spaces quoting, alias fan-out, disabled outputs,
-        # mode/modeline rendering, and the permittedDrmDevices passthrough. Nix inspecting Nix, same
-        # caveat as startup-contract: it proves this module renders what it INTENDS, not that
-        # scroll agrees -- config-accepted below is the one that asks the real binary.
-        layout-outputs = import ./checks/layout-outputs.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          inherit scrollModule;
-        };
-        # Evaluates the nixdesktop.sessions.<name>.virtualOutputs -> create_output/output-mode IPC
-        # translation: the HEADLESS-<N+1> numbering offset scroll's own FALLBACK output forces (a
-        # measured fact about the real dawsers/scroll source, not a convention — see the check's
-        # own header and home/scroll.nix's `virtualOutputLines` comment), and that create_output
-        # and its mode line are chained as ONE scrollmsg argument rather than racing across two
-        # separate exec'd processes.
-        virtual-outputs = import ./checks/virtual-outputs.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          inherit scrollModule;
-        };
-        # Runs the REAL binary against this module's own output. Everything else here is Nix
-        # inspecting Nix, which cannot notice that scroll disagrees -- and it did, about ten
-        # directives. See the check's header for why it greps stderr instead of trusting the
-        # exit code, and note this is the one check that costs a scroll build.
-        config-accepted = import ./checks/config-accepted.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          scroll = self.packages.${system}.scroll;
-          inherit scrollModule;
-        };
-        # Inspect the built wrapper rather than trusting its passthru metadata:
-        # Arch has no /run/opengl-driver, so all three Nix Mesa search paths
-        # must be exported by the executable that the seated unit launches.
-        wrapper-contract = import ./checks/wrapper-contract.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          scrollPackage = self.packages.${system}.scroll;
-        };
-        # The Arch plane, which `nix flake check` likewise never evaluates on its own. Its whole
-        # output is WHICH OF TWO PACKAGE LISTS each name lands in, and on this platform the wrong
-        # answer in one direction fails the host's entire pacman transaction -- see the check's own
-        # header.
-        arch-packages = import ./checks/arch-packages.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          systemManagerModule = self.systemManagerModules.scroll;
-        };
-        nixos-integration = import ./checks/nixos-integration.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          nixosModule = self.nixosModules.scroll;
-        };
-      } // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
-        runtime-lifetime = import ./checks/runtime-lifetime.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          scrollUnwrapped = scroll-flake.packages.${system}.scroll-git-unwrapped;
-        };
-        runtime-vm = import ./checks/runtime-vm.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          nixosModule = self.nixosModules.scroll;
-          scrollPackage = self.packages.${system}.scroll;
-        };
-        runtime-tty-gpu-vm = import ./checks/runtime-tty-gpu-vm.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          scrollPackage = self.packages.${system}.scroll;
-        };
-      });
+      checks = forAllSystems (
+        system:
+        {
+          startup-contract = import ./checks/startup-contract.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            inherit scrollModule;
+          };
+          # Evaluates the IPC integration module and proves it references cscroll's executable rather
+          # than embedding runtime code or workspace policy in Nix.
+          ipc-compat = import ./checks/ipc-compat.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            inherit ipcCompatModule;
+            scrollPackage = self.packages.${system}.scroll;
+          };
+          # Evaluates the nixdisplay.layouts/nixdisplay.monitors/nixdesktop.sessions translation --
+          # transform inversion, identity-with-spaces quoting, alias fan-out, disabled outputs,
+          # mode/modeline rendering, and the permittedDrmDevices passthrough. Nix inspecting Nix, same
+          # caveat as startup-contract: it proves this module renders what it INTENDS, not that
+          # scroll agrees -- config-accepted below is the one that asks the real binary.
+          layout-outputs = import ./checks/layout-outputs.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            inherit scrollModule;
+          };
+          # Evaluates the nixdesktop.sessions.<name>.virtualOutputs -> create_output/output-mode IPC
+          # translation: the HEADLESS-<N+1> numbering offset scroll's own FALLBACK output forces (a
+          # measured fact about the real dawsers/scroll source, not a convention — see the check's
+          # own header and home/scroll.nix's `virtualOutputLines` comment), and that create_output
+          # and its mode line are chained as ONE scrollmsg argument rather than racing across two
+          # separate exec'd processes.
+          virtual-outputs = import ./checks/virtual-outputs.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            inherit scrollModule;
+          };
+          # Runs the REAL binary against this module's own output. Everything else here is Nix
+          # inspecting Nix, which cannot notice that scroll disagrees -- and it did, about ten
+          # directives. See the check's header for why it greps stderr instead of trusting the
+          # exit code, and note this is the one check that costs a scroll build.
+          config-accepted = import ./checks/config-accepted.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            scroll = self.packages.${system}.scroll;
+            inherit scrollModule;
+          };
+          # Inspect the built wrapper rather than trusting its passthru metadata:
+          # Arch has no /run/opengl-driver, so all three Nix Mesa search paths
+          # must be exported by the executable that the seated unit launches.
+          wrapper-contract = import ./checks/wrapper-contract.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            scrollPackage = self.packages.${system}.scroll;
+          };
+          # The Arch plane, which `nix flake check` likewise never evaluates on its own. Its whole
+          # output is WHICH OF TWO PACKAGE LISTS each name lands in, and on this platform the wrong
+          # answer in one direction fails the host's entire pacman transaction -- see the check's own
+          # header.
+          arch-packages = import ./checks/arch-packages.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            systemManagerModule = self.systemManagerModules.scroll;
+          };
+          nixos-integration = import ./checks/nixos-integration.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            nixosModule = self.nixosModules.scroll;
+          };
+        }
+        // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+          runtime-lifetime = import ./checks/runtime-lifetime.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            scrollUnwrapped = scroll-flake.packages.${system}.scroll-git-unwrapped;
+          };
+          runtime-vm = import ./checks/runtime-vm.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            nixosModule = self.nixosModules.scroll;
+            scrollPackage = self.packages.${system}.scroll;
+          };
+          runtime-tty-gpu-vm = import ./checks/runtime-tty-gpu-vm.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            scrollPackage = self.packages.${system}.scroll;
+          };
+        }
+      );
 
-      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixpkgs-fmt);
+      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-rfc-style);
     };
 }

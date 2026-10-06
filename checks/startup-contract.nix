@@ -25,7 +25,11 @@
 # the real, locked `nixhost.lib.probeFact` before this check ever runs) -- this file never reaches
 # for the raw `../home/scroll.nix` path itself, the same "consume the applied module, not the raw
 # file" shape nixlxc/nixvm's own checks/default.nix use for `containersModule`/`guestsModule`.
-{ pkgs, lib ? pkgs.lib, scrollModule }:
+{
+  pkgs,
+  lib ? pkgs.lib,
+  scrollModule,
+}:
 let
   stubs = { lib, ... }: {
     options = {
@@ -33,11 +37,26 @@ let
         type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
         default = { };
       };
-      home.packages = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-      home.file = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
-      systemd.user = lib.mkOption { type = lib.types.anything; default = { }; };
-      assertions = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-      warnings = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
+      home.packages = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      home.file = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+      };
+      systemd.user = lib.mkOption {
+        type = lib.types.anything;
+        default = { };
+      };
+      assertions = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      warnings = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+      };
     };
   };
 
@@ -49,7 +68,10 @@ let
       type = lib.types.listOf lib.types.str;
       default = [ ];
     };
-    config.nixdesktop.startup = [ "noctalia-shell -d" "some-agent --flag" ];
+    config.nixdesktop.startup = [
+      "noctalia-shell -d"
+      "some-agent --flag"
+    ];
   };
 
   # THE DECOY: nixdesktop's real option surface, renamed. Composes the SAME top-level
@@ -65,10 +87,17 @@ let
     config.nixdesktop.autostart = [ "noctalia-shell -d" ];
   };
 
-  evalScroll = extra: (lib.evalModules {
-    modules = [ stubs scrollModule { programs.scroll.enable = true; } ] ++ extra;
-    specialArgs = { inherit pkgs; };
-  }).config;
+  evalScroll =
+    extra:
+    (lib.evalModules {
+      modules = [
+        stubs
+        scrollModule
+        { programs.scroll.enable = true; }
+      ]
+      ++ extra;
+      specialArgs = { inherit pkgs; };
+    }).config;
 
   render = extra: (evalScroll extra).xdg.configFile."scroll/config".text;
   warningsOf = extra: (evalScroll extra).warnings;
@@ -77,7 +106,10 @@ let
   withoutContract = render [ ];
 
   # With a host ALSO declaring its own startup command, so ordering can be asserted.
-  withBoth = render [ contract { programs.scroll.startup = [ "host-own-command" ]; } ];
+  withBoth = render [
+    contract
+    { programs.scroll.startup = [ "host-own-command" ]; }
+  ];
 
   # ── fact-wiring: lib.probeFact proven THROUGH the real home/scroll.nix module ────────────
   warningsFaithful = warningsOf [ contract ];
@@ -89,20 +121,20 @@ let
   # Index of the first line containing `needle`, or null. Written out rather than reached for in
   # lib because the exact helper name for this has moved around between nixpkgs releases, and this
   # check should not break on a nixpkgs bump.
-  lineIndexOf = text: needle:
+  lineIndexOf =
+    text: needle:
     let
       lines = lib.splitString "\n" text;
-      hits = lib.filter (i: has (builtins.elemAt lines i) needle)
-        (lib.range 0 (builtins.length lines - 1));
+      hits = lib.filter (i: has (builtins.elemAt lines i) needle) (
+        lib.range 0 (builtins.length lines - 1)
+      );
     in
     if hits == [ ] then null else builtins.head hits;
 
   results = {
     # POSITIVE — contract entries reach the rendered config as scroll/sway `exec` lines.
-    "contract entry renders as an exec line" =
-      has withContract "exec noctalia-shell -d";
-    "a contract entry carrying a flag survives intact" =
-      has withContract "exec some-agent --flag";
+    "contract entry renders as an exec line" = has withContract "exec noctalia-shell -d";
+    "a contract entry carrying a flag survives intact" = has withContract "exec some-agent --flag";
 
     # NEGATIVE — with NO nixdesktop module in scope at all, this module must still evaluate (that
     # `withoutContract` is a string at all proves it) and must render none of the contract.
@@ -160,9 +192,10 @@ in
 # path comes from the content hash alone and is byte-identical on every system, so Nix substitutes
 # it (or finds it already realised) instead of building it, anywhere. Same fix, same reason, as
 # nixdesktop's `checks/support.nix`.
-if failed == [ ]
-then pkgs.emptyFile
-else throw ''
-  nixscroll: the nixdesktop.startup seam is broken. Failing assertions:
-  ${lib.concatMapStringsSep "\n" (f: "  - ${f}") failed}
-''
+if failed == [ ] then
+  pkgs.emptyFile
+else
+  throw ''
+    nixscroll: the nixdesktop.startup seam is broken. Failing assertions:
+    ${lib.concatMapStringsSep "\n" (f: "  - ${f}") failed}
+  ''

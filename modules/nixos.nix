@@ -12,24 +12,33 @@
 # XDG portal config, extraPackages, ...) under this same `programs.scroll` namespace if a consumer
 # wants that instead of this one.
 # Use one or the other, not both — they'd fight over the same option tree.
-{ self, runtimeManifest, descriptorFor, ... }:
-{ config, lib, options, pkgs, ... }:
+{
+  self,
+  runtimeManifest,
+  descriptorFor,
+  ...
+}:
+{
+  config,
+  lib,
+  options,
+  pkgs,
+  ...
+}:
 let
   cfg = config.programs.scroll;
-  requiredExternal = lib.filter
-    (component:
-      component.required
-      && component.kind != "bundled-command")
-    runtimeManifest.component;
-  companionPackages = map
-    (component:
-      let
-        attribute = component.nixpkgs-package
-          or (throw "nixscroll: component ${component.id} has no nixpkgs mapping");
-      in
-      pkgs.${attribute}
-      or (throw "nixscroll: nixpkgs has no package named ${attribute} for component ${component.id}"))
-    requiredExternal;
+  requiredExternal = lib.filter (
+    component: component.required && component.kind != "bundled-command"
+  ) runtimeManifest.component;
+  companionPackages = map (
+    component:
+    let
+      attribute =
+        component.nixpkgs-package or (throw "nixscroll: component ${component.id} has no nixpkgs mapping");
+    in
+    pkgs.${attribute}
+      or (throw "nixscroll: nixpkgs has no package named ${attribute} for component ${component.id}")
+  ) requiredExternal;
 in
 {
   options.programs.scroll = {
@@ -45,10 +54,8 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = self.packages.${pkgs.stdenv.hostPlatform.system}.scroll;
-      defaultText = lib.literalExpression
-        "nixscroll's own packages.<system>.scroll — cscroll built through Diax170/scroll-flake's recipe";
-      example = lib.literalExpression
-        "inputs.nixscroll.packages.<system>.scroll";
+      defaultText = lib.literalExpression "nixscroll's own packages.<system>.scroll — cscroll built through Diax170/scroll-flake's recipe";
+      example = lib.literalExpression "inputs.nixscroll.packages.<system>.scroll";
       description = ''
         The scroll package to install. scroll is not in nixpkgs, so unlike most NixOS
         module `package` options this one does not default to `pkgs.scroll` — see flake.nix.
@@ -56,24 +63,26 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable (lib.mkMerge [
-    {
-      environment.systemPackages = [ cfg.package ] ++ companionPackages;
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      {
+        environment.systemPackages = [ cfg.package ] ++ companionPackages;
 
-    # Native NixOS mechanism (mirrors nixpkgs' own programs.sway/programs.wayfire, etc): a
-    # package's own build declares which sessions it provides — the scroll-flake recipe
-    # sets `passthru.providedSessions = [ "scroll" ]` on top of the sway-unwrapped derivation it
-    # patches, and the same sway-derived meson build already installs
-    # share/wayland-sessions/scroll.desktop as a result. sessionPackages links that into the
-    # system profile so display managers list "scroll" as a session — nothing here hand-writes
-    # a .desktop entry that could drift from what the package actually ships.
-      services.displayManager.sessionPackages = [ cfg.package ];
-    }
+        # Native NixOS mechanism (mirrors nixpkgs' own programs.sway/programs.wayfire, etc): a
+        # package's own build declares which sessions it provides — the scroll-flake recipe
+        # sets `passthru.providedSessions = [ "scroll" ]` on top of the sway-unwrapped derivation it
+        # patches, and the same sway-derived meson build already installs
+        # share/wayland-sessions/scroll.desktop as a result. sessionPackages links that into the
+        # system profile so display managers list "scroll" as a session — nothing here hand-writes
+        # a .desktop entry that could drift from what the package actually ships.
+        services.displayManager.sessionPackages = [ cfg.package ];
+      }
 
-    # The integration owns Scroll's launch mechanisms on every plane, but
-    # remains usable as a standalone installer when nixdesktop is not composed.
-    (lib.optionalAttrs (lib.hasAttrByPath [ "nixdesktop" "launcher" "compositors" ] options) {
-      nixdesktop.launcher.compositors.scroll = descriptorFor cfg.package;
-    })
-  ]);
+      # The integration owns Scroll's launch mechanisms on every plane, but
+      # remains usable as a standalone installer when nixdesktop is not composed.
+      (lib.optionalAttrs (lib.hasAttrByPath [ "nixdesktop" "launcher" "compositors" ] options) {
+        nixdesktop.launcher.compositors.scroll = descriptorFor cfg.package;
+      })
+    ]
+  );
 }

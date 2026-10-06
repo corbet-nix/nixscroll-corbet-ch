@@ -8,29 +8,37 @@
 # not wrap scrollmsg or the IPC helper. nixgpu/nixdesktop remain the owners of
 # device selection and cgroup access, and this module adds no nixGL/runtime-PATH
 # wrapper of its own.
-{ self, runtimeManifest, descriptorFor }:
-{ lib, config, pkgs, ... }:
+{
+  self,
+  runtimeManifest,
+  descriptorFor,
+}:
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
 let
   cfg = config.nixscroll;
   defaultPackage = self.packages.${pkgs.stdenv.hostPlatform.system}.scroll;
-  requiredExternal = lib.filter
-    (component:
-      component.required
-      && component.kind != "bundled-command")
-    runtimeManifest.component;
-  componentById = id:
+  requiredExternal = lib.filter (
+    component: component.required && component.kind != "bundled-command"
+  ) runtimeManifest.component;
+  componentById =
+    id:
     let
       matches = lib.filter (component: component.id == id) runtimeManifest.component;
     in
-    if builtins.length matches == 1
-    then builtins.head matches
-    else throw "nixscroll: runtime manifest must contain exactly one component named ${id}";
+    if builtins.length matches == 1 then
+      builtins.head matches
+    else
+      throw "nixscroll: runtime manifest must contain exactly one component named ${id}";
   portalComponent = componentById "capture-portal";
-  archPackages = map
-    (component:
-      component.arch-package
-      or (throw "nixscroll: component ${component.id} has no Arch package mapping"))
-    requiredExternal;
+  archPackages = map (
+    component:
+    component.arch-package or (throw "nixscroll: component ${component.id} has no Arch package mapping")
+  ) requiredExternal;
   portalsConf = ''
     [preferred]
     default=${cfg.portalFallback}
@@ -49,8 +57,7 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = defaultPackage;
-      defaultText = lib.literalExpression
-        "inputs.nixscroll.packages.\${pkgs.stdenv.hostPlatform.system}.scroll";
+      defaultText = lib.literalExpression "inputs.nixscroll.packages.\${pkgs.stdenv.hostPlatform.system}.scroll";
       description = ''
         The cscroll package registered with nixdesktop's compositor launcher.
         It provides scroll, scrollmsg and the strict-Sway IPC helper from one
@@ -73,24 +80,16 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion =
-          lib.all
-            (component:
-              component.required
-              && component ? command
-              && component ? reason)
-            runtimeManifest.component;
+        assertion = lib.all (
+          component: component.required && component ? command && component ? reason
+        ) runtimeManifest.component;
         message =
-          "nixscroll: every cscroll runtime component must be required and "
-          + "carry a command and reason";
+          "nixscroll: every cscroll runtime component must be required and " + "carry a command and reason";
       }
       {
-        assertion =
-          portalComponent.configuration
-          == "resources/scroll-portals.conf";
+        assertion = portalComponent.configuration == "resources/scroll-portals.conf";
         message =
-          "nixscroll: cscroll's capture portal must retain the "
-          + "resources/scroll-portals.conf contract";
+          "nixscroll: cscroll's capture portal must retain the " + "resources/scroll-portals.conf contract";
       }
     ];
 

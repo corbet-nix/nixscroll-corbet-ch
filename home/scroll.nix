@@ -28,7 +28,20 @@
 let
   cfg = config.programs.scroll;
 
-  inherit (lib) mkEnableOption mkOption types mkIf mkMerge mkDefault optional optionals optionalString concatStringsSep concatMapStringsSep filter;
+  inherit (lib)
+    mkEnableOption
+    mkOption
+    types
+    mkIf
+    mkMerge
+    mkDefault
+    optional
+    optionals
+    optionalString
+    concatStringsSep
+    concatMapStringsSep
+    filter
+    ;
 
   num = types.either types.int types.float;
   tf = b: if b then "true" else "false"; # scroll's own <true|false> directives
@@ -68,29 +81,46 @@ let
     };
   };
 
-  renderCurve = c:
-    if c == null then null
+  renderCurve =
+    c:
+    if c == null then
+      null
     else
-      concatStringsSep " " ([ (yn c.enable) ]
+      concatStringsSep " " (
+        [ (yn c.enable) ]
         ++ optional (c.enable && c.duration != null) (toString c.duration)
-        ++ optional (c.enable && c.curve != null) c.curve);
+        ++ optional (c.enable && c.curve != null) c.curve
+      );
 
-  animDirective = name: c:
-    let r = renderCurve c; in
+  animDirective =
+    name: c:
+    let
+      r = renderCurve c;
+    in
     if r == null then null else "${name} ${r}";
 
   # ── settings ──────────────────────────────────────────────────────────────────────────
-  settingsLines = filter (x: x != null) [
-    (optionalIf (cfg.settings.modifier != null) "set $mod ${cfg.settings.modifier}")
-    (optionalIf (cfg.settings.terminal != null) "set $term ${cfg.settings.terminal}")
-    (optionalIf (cfg.settings.menu != null) "set $menu ${cfg.settings.menu}")
-    (optionalIf (cfg.settings.gaps.inner != null) "gaps inner ${toString cfg.settings.gaps.inner}")
-    (optionalIf (cfg.settings.gaps.outer != null) "gaps outer ${toString cfg.settings.gaps.outer}")
-    (optionalIf (cfg.settings.floatingModifier != null) "floating_modifier ${cfg.settings.floatingModifier}")
-    (optionalIf (cfg.settings.focus.wrapping != null) "focus_wrapping ${cfg.settings.focus.wrapping}")
-    (optionalIf (cfg.settings.focus.followsMouse != null) "focus_follows_mouse ${cfg.settings.focus.followsMouse}")
-    (optionalIf (cfg.settings.focus.onWindowActivation != null) "focus_on_window_activation ${cfg.settings.focus.onWindowActivation}")
-  ] ++ (map (name: "client.${name} ${cfg.settings.colors.${name}}") (lib.attrNames cfg.settings.colors));
+  settingsLines =
+    filter (x: x != null) [
+      (optionalIf (cfg.settings.modifier != null) "set $mod ${cfg.settings.modifier}")
+      (optionalIf (cfg.settings.terminal != null) "set $term ${cfg.settings.terminal}")
+      (optionalIf (cfg.settings.menu != null) "set $menu ${cfg.settings.menu}")
+      (optionalIf (cfg.settings.gaps.inner != null) "gaps inner ${toString cfg.settings.gaps.inner}")
+      (optionalIf (cfg.settings.gaps.outer != null) "gaps outer ${toString cfg.settings.gaps.outer}")
+      (optionalIf (
+        cfg.settings.floatingModifier != null
+      ) "floating_modifier ${cfg.settings.floatingModifier}")
+      (optionalIf (cfg.settings.focus.wrapping != null) "focus_wrapping ${cfg.settings.focus.wrapping}")
+      (optionalIf (
+        cfg.settings.focus.followsMouse != null
+      ) "focus_follows_mouse ${cfg.settings.focus.followsMouse}")
+      (optionalIf (
+        cfg.settings.focus.onWindowActivation != null
+      ) "focus_on_window_activation ${cfg.settings.focus.onWindowActivation}")
+    ]
+    ++ (map (name: "client.${name} ${cfg.settings.colors.${name}}") (
+      lib.attrNames cfg.settings.colors
+    ));
 
   # Every window-decoration class scroll actually accepts, established by feeding
   # `client.<class> …` to the real binary one class at a time and checking for
@@ -109,65 +139,118 @@ let
     "urgent"
     "background"
   ];
-  invalidColorClasses =
-    filter (n: !(lib.elem n validColorClasses)) (lib.attrNames cfg.settings.colors);
+  invalidColorClasses = filter (n: !(lib.elem n validColorClasses)) (
+    lib.attrNames cfg.settings.colors
+  );
 
   # ── layout ────────────────────────────────────────────────────────────────────────────
   defaultModeParts = filter (x: x != null) [
     cfg.layout.defaultMode.position
     cfg.layout.defaultMode.focus
-    (if cfg.layout.defaultMode.reorderAuto == null then null else if cfg.layout.defaultMode.reorderAuto then "reorder_auto" else "noreorder_auto")
-    (if cfg.layout.defaultMode.centerHorizontal == null then null else if cfg.layout.defaultMode.centerHorizontal then "center_horiz" else "nocenter_horiz")
-    (if cfg.layout.defaultMode.centerVertical == null then null else if cfg.layout.defaultMode.centerVertical then "center_vert" else "nocenter_vert")
+    (
+      if cfg.layout.defaultMode.reorderAuto == null then
+        null
+      else if cfg.layout.defaultMode.reorderAuto then
+        "reorder_auto"
+      else
+        "noreorder_auto"
+    )
+    (
+      if cfg.layout.defaultMode.centerHorizontal == null then
+        null
+      else if cfg.layout.defaultMode.centerHorizontal then
+        "center_horiz"
+      else
+        "nocenter_horiz"
+    )
+    (
+      if cfg.layout.defaultMode.centerVertical == null then
+        null
+      else if cfg.layout.defaultMode.centerVertical then
+        "center_vert"
+      else
+        "nocenter_vert"
+    )
   ];
 
   layoutLines = filter (x: x != null) [
     (optionalIf (cfg.layout.followOutput != null) "layout_follow_output ${yn cfg.layout.followOutput}")
-    (optionalIf (cfg.layout.defaultOrientation != null) "default_orientation ${cfg.layout.defaultOrientation}")
-    (optionalIf (cfg.layout.defaultWidth != null) "layout_default_width ${toString cfg.layout.defaultWidth}")
-    (optionalIf (cfg.layout.defaultHeight != null) "layout_default_height ${toString cfg.layout.defaultHeight}")
-    (optionalIf (cfg.layout.widths != null) "layout_widths [${concatStringsSep " " (map toString cfg.layout.widths)}]")
-    (optionalIf (cfg.layout.heights != null) "layout_heights [${concatStringsSep " " (map toString cfg.layout.heights)}]")
-    (optionalIf (defaultModeParts != [ ]) "layout_default_mode ${concatStringsSep " " defaultModeParts}")
+    (optionalIf (
+      cfg.layout.defaultOrientation != null
+    ) "default_orientation ${cfg.layout.defaultOrientation}")
+    (optionalIf (
+      cfg.layout.defaultWidth != null
+    ) "layout_default_width ${toString cfg.layout.defaultWidth}")
+    (optionalIf (
+      cfg.layout.defaultHeight != null
+    ) "layout_default_height ${toString cfg.layout.defaultHeight}")
+    (optionalIf (
+      cfg.layout.widths != null
+    ) "layout_widths [${concatStringsSep " " (map toString cfg.layout.widths)}]")
+    (optionalIf (
+      cfg.layout.heights != null
+    ) "layout_heights [${concatStringsSep " " (map toString cfg.layout.heights)}]")
+    (optionalIf (
+      defaultModeParts != [ ]
+    ) "layout_default_mode ${concatStringsSep " " defaultModeParts}")
     (optionalIf (cfg.layout.cycleSizeWrap != null) "cycle_size_wrap ${tf cfg.layout.cycleSizeWrap}")
     (optionalIf (cfg.layout.alignResetAuto != null) "align_reset_auto ${tf cfg.layout.alignResetAuto}")
-    (optionalIf (cfg.layout.maximizeIfSingle != null) "maximize_if_single ${tf cfg.layout.maximizeIfSingle}")
+    (optionalIf (
+      cfg.layout.maximizeIfSingle != null
+    ) "maximize_if_single ${tf cfg.layout.maximizeIfSingle}")
   ];
 
   # ── animations ────────────────────────────────────────────────────────────────────────
-  animationsInner = filter (x: x != null) ([
-    (optionalIf (cfg.animations.enable != null) "enabled ${yn cfg.animations.enable}")
-    (optionalIf (cfg.animations.style != null) "style ${cfg.animations.style}")
-  ] ++ [
-    (animDirective "default" cfg.animations.default)
-    (animDirective "window_open" cfg.animations.windowOpen)
-    (animDirective "window_move" cfg.animations.windowMove)
-    (animDirective "window_size" cfg.animations.windowSize)
-    (animDirective "workspace_switch" cfg.animations.workspaceSwitch)
-    (animDirective "jump" cfg.animations.jump)
-    (animDirective "overview" cfg.animations.overview)
-    (animDirective "fade_in" cfg.animations.fadeIn)
-    (animDirective "fade_out" cfg.animations.fadeOut)
-  ]);
+  animationsInner = filter (x: x != null) (
+    [
+      (optionalIf (cfg.animations.enable != null) "enabled ${yn cfg.animations.enable}")
+      (optionalIf (cfg.animations.style != null) "style ${cfg.animations.style}")
+    ]
+    ++ [
+      (animDirective "default" cfg.animations.default)
+      (animDirective "window_open" cfg.animations.windowOpen)
+      (animDirective "window_move" cfg.animations.windowMove)
+      (animDirective "window_size" cfg.animations.windowSize)
+      (animDirective "workspace_switch" cfg.animations.workspaceSwitch)
+      (animDirective "jump" cfg.animations.jump)
+      (animDirective "overview" cfg.animations.overview)
+      (animDirective "fade_in" cfg.animations.fadeIn)
+      (animDirective "fade_out" cfg.animations.fadeOut)
+    ]
+  );
 
   animationsBlock =
-    if animationsInner == [ ] then null
-    else concatStringsSep "\n" ([ "animations {" ] ++ (map (l: "    ${l}") animationsInner) ++ [ "}" ]);
+    if animationsInner == [ ] then
+      null
+    else
+      concatStringsSep "\n" ([ "animations {" ] ++ (map (l: "    ${l}") animationsInner) ++ [ "}" ]);
 
   # ── decoration ────────────────────────────────────────────────────────────────────────
   decorationParts = filter (x: x != null) [
-    (optionalIf (cfg.decoration.borderRadius != null) "border_radius ${toString cfg.decoration.borderRadius}")
+    (optionalIf (
+      cfg.decoration.borderRadius != null
+    ) "border_radius ${toString cfg.decoration.borderRadius}")
     (optionalIf (cfg.decoration.shadow.enable != null) "shadow ${tf cfg.decoration.shadow.enable}")
-    (optionalIf (cfg.decoration.shadow.dynamic != null) "shadow_dynamic ${tf cfg.decoration.shadow.dynamic}")
-    (optionalIf (cfg.decoration.shadow.size != null) "shadow_size ${toString cfg.decoration.shadow.size}")
-    (optionalIf (cfg.decoration.shadow.blur != null) "shadow_blur ${toString cfg.decoration.shadow.blur}")
-    (optionalIf (cfg.decoration.shadow.offset != null) "shadow_offset ${toString (builtins.elemAt cfg.decoration.shadow.offset 0)} ${toString (builtins.elemAt cfg.decoration.shadow.offset 1)}")
+    (optionalIf (
+      cfg.decoration.shadow.dynamic != null
+    ) "shadow_dynamic ${tf cfg.decoration.shadow.dynamic}")
+    (optionalIf (
+      cfg.decoration.shadow.size != null
+    ) "shadow_size ${toString cfg.decoration.shadow.size}")
+    (optionalIf (
+      cfg.decoration.shadow.blur != null
+    ) "shadow_blur ${toString cfg.decoration.shadow.blur}")
+    (optionalIf (cfg.decoration.shadow.offset != null)
+      "shadow_offset ${toString (builtins.elemAt cfg.decoration.shadow.offset 0)} ${toString (builtins.elemAt cfg.decoration.shadow.offset 1)}"
+    )
     (optionalIf (cfg.decoration.shadow.color != null) "shadow_color ${cfg.decoration.shadow.color}")
     (optionalIf (cfg.decoration.dim.enable != null) "dim ${tf cfg.decoration.dim.enable}")
     (optionalIf (cfg.decoration.dim.color != null) "dim_color ${cfg.decoration.dim.color}")
   ];
 
-  decorationLine = optionalIf (decorationParts != [ ]) "default_decoration ${concatStringsSep " " decorationParts}";
+  decorationLine = optionalIf (
+    decorationParts != [ ]
+  ) "default_decoration ${concatStringsSep " " decorationParts}";
 
   # ── jump ──────────────────────────────────────────────────────────────────────────────
   jumpLines = filter (x: x != null) [
@@ -180,10 +263,18 @@ let
 
   # ── gestures ──────────────────────────────────────────────────────────────────────────
   gestureLines = filter (x: x != null) [
-    (optionalIf (cfg.gestures.scroll.enable != null) "gesture_scroll_enable ${tf cfg.gestures.scroll.enable}")
-    (optionalIf (cfg.gestures.scroll.fingers != null) "gesture_scroll_fingers ${toString cfg.gestures.scroll.fingers}")
-    (optionalIf (cfg.gestures.scroll.sensitivity != null) "gesture_scroll_sensitivity ${toString cfg.gestures.scroll.sensitivity}")
-    (optionalIf (cfg.gestures.scroll.sensitivityMouse != null) "gesture_scroll_sensitivity_mouse ${toString cfg.gestures.scroll.sensitivityMouse}")
+    (optionalIf (
+      cfg.gestures.scroll.enable != null
+    ) "gesture_scroll_enable ${tf cfg.gestures.scroll.enable}")
+    (optionalIf (
+      cfg.gestures.scroll.fingers != null
+    ) "gesture_scroll_fingers ${toString cfg.gestures.scroll.fingers}")
+    (optionalIf (
+      cfg.gestures.scroll.sensitivity != null
+    ) "gesture_scroll_sensitivity ${toString cfg.gestures.scroll.sensitivity}")
+    (optionalIf (
+      cfg.gestures.scroll.sensitivityMouse != null
+    ) "gesture_scroll_sensitivity_mouse ${toString cfg.gestures.scroll.sensitivityMouse}")
   ];
 
   # ── xwayland ──────────────────────────────────────────────────────────────────────────
@@ -207,7 +298,8 @@ let
   # embedded double quote rather than assuming identities never contain one.
   quoteName = n: ''"${lib.replaceStrings [ ''"'' ] [ ''\"'' ] n}"'';
 
-  renderOutput = name: o:
+  renderOutput =
+    name: o:
     let
       out = "output ${quoteName name}";
       lines = filter (x: x != null) [
@@ -216,8 +308,12 @@ let
         (optionalIf (o.background != null) "${out} background ${o.background}")
         (optionalIf (o.scale != null) "${out} scale ${toString o.scale}")
         (optionalIf (o.layout.type != null) "${out} layout_type ${o.layout.type}")
-        (optionalIf (o.layout.defaultWidth != null) "${out} layout_default_width ${toString o.layout.defaultWidth}")
-        (optionalIf (o.layout.defaultHeight != null) "${out} layout_default_height ${toString o.layout.defaultHeight}")
+        (optionalIf (
+          o.layout.defaultWidth != null
+        ) "${out} layout_default_width ${toString o.layout.defaultWidth}")
+        (optionalIf (
+          o.layout.defaultHeight != null
+        ) "${out} layout_default_height ${toString o.layout.defaultHeight}")
       ];
     in
     lines;
@@ -267,17 +363,24 @@ let
   nixgpuDevicesProbe = probeFact {
     inherit config;
     namespace = "nixgpu";
-    path = [ "stableDevicePaths" "devices" ];
+    path = [
+      "stableDevicePaths"
+      "devices"
+    ];
     fallback = { };
   };
 
   resolvedDisplayLayout =
-    if cfg.nixdesktop.layout == null then null
-    else displayLayoutsProbe.value.${cfg.nixdesktop.layout} or null;
+    if cfg.nixdesktop.layout == null then
+      null
+    else
+      displayLayoutsProbe.value.${cfg.nixdesktop.layout} or null;
 
   resolvedDesktopSession =
-    if cfg.nixdesktop.session == null then null
-    else desktopSessionsProbe.value.${cfg.nixdesktop.session} or null;
+    if cfg.nixdesktop.session == null then
+      null
+    else
+      desktopSessionsProbe.value.${cfg.nixdesktop.session} or null;
 
   # ── nixdesktop.sessions.<name>.virtualOutputs -> scroll's `create_output` IPC command ───────
   #
@@ -328,13 +431,16 @@ let
   # which may predate this field existing at all -- the same tolerant-read discipline every other
   # probe in this file already applies to a table that might not carry the leaf it wants yet.
   virtualOutputLines =
-    if resolvedDesktopSession == null then [ ]
+    if resolvedDesktopSession == null then
+      [ ]
     else
-      lib.imap1
-        (i: o:
-          let headlessName = "HEADLESS-${toString (i + 1)}"; in
-          "exec ${scrollmsgBin} 'create_output; output ${quoteName headlessName} mode ${toString o.width}x${toString o.height}'")
-        (resolvedDesktopSession.virtualOutputs or [ ]);
+      lib.imap1 (
+        i: o:
+        let
+          headlessName = "HEADLESS-${toString (i + 1)}";
+        in
+        "exec ${scrollmsgBin} 'create_output; output ${quoteName headlessName} mode ${toString o.width}x${toString o.height}'"
+      ) (resolvedDesktopSession.virtualOutputs or [ ]);
 
   # A permitted device NAME that resolves in the probed inventory becomes its `cardPath` --
   # `/dev/dri/by-path/pci-<addr>-card` or `/dev/dri/by-path/platform-<addr>-card`, both stable at
@@ -351,11 +457,17 @@ let
   # `or`'s fallback is never reached because there was nothing structurally missing for it to
   # catch. `builtins.tryEval` is what actually catches that throw -- same fix nixhost's own
   # `attemptLeaf` uses, for the identical reason.
-  drmCardPathOf = deviceName:
-    let device = nixgpuDevicesProbe.value.${deviceName} or null; in
-    if device == null then null
+  drmCardPathOf =
+    deviceName:
+    let
+      device = nixgpuDevicesProbe.value.${deviceName} or null;
+    in
+    if device == null then
+      null
     else
-      let attempt = builtins.tryEval device.cardPath; in
+      let
+        attempt = builtins.tryEval device.cardPath;
+      in
       if attempt.success then attempt.value else null;
 
   # scroll/sway's rotation is CLOCKWISE -- sway calls invert_rotation_direction() on every parse --
@@ -364,16 +476,19 @@ let
   # helper, so the swap is stated exactly once and cannot be duplicated wrongly a second time
   # anywhere else in this repo. 90 and 270 (flipped or not) swap; normal/180/flipped/flipped-180
   # are each their own inverse and pass straight through untouched.
-  invertTransform = t: {
-    normal = "normal";
-    "180" = "180";
-    flipped = "flipped";
-    "flipped-180" = "flipped-180";
-    "90" = "270";
-    "270" = "90";
-    "flipped-90" = "flipped-270";
-    "flipped-270" = "flipped-90";
-  }.${t};
+  invertTransform =
+    t:
+    {
+      normal = "normal";
+      "180" = "180";
+      flipped = "flipped";
+      "flipped-180" = "flipped-180";
+      "90" = "270";
+      "270" = "90";
+      "flipped-90" = "flipped-270";
+      "flipped-270" = "flipped-90";
+    }
+    .${t};
 
   # scroll's plain `mode` REQUIRES the refresh rate to end in a literal `Hz` -- established
   # against the real binary (same doctrine as `checks/config-accepted.nix`): `mode 1920x1080@60`
@@ -389,10 +504,13 @@ let
   # wrong directive for a "WIDTHxHEIGHT[@RATE]" spec regardless. A raw sync-polarity modeline (the
   # `modeline` option above) is scroll's actual custom-mode path and already renders as scroll's
   # own `modeline` directive, never through this one.
-  normaliseModeRate = m:
-    let parts = builtins.match "([0-9]+x[0-9]+)(@([0-9.]+)([Hh][Zz])?)?" m;
+  normaliseModeRate =
+    m:
+    let
+      parts = builtins.match "([0-9]+x[0-9]+)(@([0-9.]+)([Hh][Zz])?)?" m;
     in
-    if parts == null then m
+    if parts == null then
+      m
     else
       let
         wh = builtins.elemAt parts 0;
@@ -411,70 +529,101 @@ let
   # composed tree, so reaching this module with a dangling slug can only mean the two tables were
   # composed apart from each other -- not this module's assertion to make (see the warning in
   # `config` below, which is the one that actually fires in that case).
-  matcherNamesOf = o:
-    if o.match == "connector" then [ o.connector ]
+  matcherNamesOf =
+    o:
+    if o.match == "connector" then
+      [ o.connector ]
     else
-      let mon = displayMonitorsProbe.value.${o.monitor} or null;
-      in if mon == null then [ ] else [ mon.identifier ] ++ map (a: a.identifier) mon.aliases;
+      let
+        mon = displayMonitorsProbe.value.${o.monitor} or null;
+      in
+      if mon == null then [ ] else [ mon.identifier ] ++ map (a: a.identifier) mon.aliases;
 
   # Disabled short-circuits to JUST `disable` -- no mode/scale/position/transform line alongside
   # it. This mirrors nixniri's own `renderOutputBlock` (`if !o.enable then [ "off" ] else [...]`)
   # exactly: two translators of one neutral vocabulary (`nixdisplay.layouts`) rendering the same
   # `enable = false` entry should not gratuitously disagree about what else gets emitted for it.
-  renderLayoutOutput = name: o:
-    let out = "output ${quoteName name}";
+  renderLayoutOutput =
+    name: o:
+    let
+      out = "output ${quoteName name}";
     in
-    if !o.enable then [ "${out} disable" ]
+    if !o.enable then
+      [ "${out} disable" ]
     else
       filter (x: x != null) [
         (optionalIf (o.modeline != null) "${out} modeline ${o.modeline}")
         (optionalIf (o.modeline == null && o.mode != null) "${out} mode ${normaliseModeRate o.mode}")
         (optionalIf (o.scale != null) "${out} scale ${toString o.scale}")
-        (optionalIf (o.position != null) "${out} position ${toString o.position.x} ${toString o.position.y}")
+        (optionalIf (
+          o.position != null
+        ) "${out} position ${toString o.position.x} ${toString o.position.y}")
         "${out} transform ${invertTransform o.transform}"
       ];
 
   layoutOutputLines =
-    if resolvedDisplayLayout == null then [ ]
+    if resolvedDisplayLayout == null then
+      [ ]
     else
-      lib.concatLists (map
-        (o: lib.concatLists (map (n: renderLayoutOutput n o) (matcherNamesOf o)))
-        resolvedDisplayLayout.outputs);
+      lib.concatLists (
+        map (
+          o: lib.concatLists (map (n: renderLayoutOutput n o) (matcherNamesOf o))
+        ) resolvedDisplayLayout.outputs
+      );
 
-  outputLines = lib.concatLists (map (name: renderOutput name cfg.outputs.${name}) (lib.attrNames cfg.outputs))
+  outputLines =
+    lib.concatLists (map (name: renderOutput name cfg.outputs.${name}) (lib.attrNames cfg.outputs))
     ++ layoutOutputLines;
 
   # ── input ─────────────────────────────────────────────────────────────────────────────
-  renderInput = name: settings:
-    let keys = lib.attrNames settings; in
-    if keys == [ ] then [ ]
-    else [ "input \"${name}\" {" ] ++ (map (k: "    ${k} ${settings.${k}}") keys) ++ [ "}" ];
-  inputLines = lib.concatLists (map (name: renderInput name cfg.input.${name}) (lib.attrNames cfg.input));
+  renderInput =
+    name: settings:
+    let
+      keys = lib.attrNames settings;
+    in
+    if keys == [ ] then
+      [ ]
+    else
+      [ "input \"${name}\" {" ] ++ (map (k: "    ${k} ${settings.${k}}") keys) ++ [ "}" ];
+  inputLines = lib.concatLists (
+    map (name: renderInput name cfg.input.${name}) (lib.attrNames cfg.input)
+  );
 
   # ── bar ───────────────────────────────────────────────────────────────────────────────
   barColorLines = map (k: "        ${k} ${cfg.bar.colors.${k}}") (lib.attrNames cfg.bar.colors);
-  barColorsBlock = optionals (barColorLines != [ ]) ([ "    colors {" ] ++ barColorLines ++ [ "    }" ]);
-  barInner = filter (x: x != null) [
-    (optionalIf (cfg.bar.position != null) "    position ${cfg.bar.position}")
-    (optionalIf (cfg.bar.statusCommand != null) "    status_command ${cfg.bar.statusCommand}")
-    (optionalIf (cfg.bar.scrollerIndicator != null) "    scroller_indicator ${yn cfg.bar.scrollerIndicator}")
-    (optionalIf (cfg.bar.trailsIndicator != null) "    trails_indicator ${yn cfg.bar.trailsIndicator}")
-  ] ++ barColorsBlock;
+  barColorsBlock = optionals (barColorLines != [ ]) (
+    [ "    colors {" ] ++ barColorLines ++ [ "    }" ]
+  );
+  barInner =
+    filter (x: x != null) [
+      (optionalIf (cfg.bar.position != null) "    position ${cfg.bar.position}")
+      (optionalIf (cfg.bar.statusCommand != null) "    status_command ${cfg.bar.statusCommand}")
+      (optionalIf (
+        cfg.bar.scrollerIndicator != null
+      ) "    scroller_indicator ${yn cfg.bar.scrollerIndicator}")
+      (optionalIf (cfg.bar.trailsIndicator != null) "    trails_indicator ${yn cfg.bar.trailsIndicator}")
+    ]
+    ++ barColorsBlock;
   barBlock = optionalIf cfg.bar.enable (concatStringsSep "\n" ([ "bar {" ] ++ barInner ++ [ "}" ]));
 
   # ── binds / modes ─────────────────────────────────────────────────────────────────────
-  bindLines = map
-    (k: if cfg.binds.${k} == null then "unbindsym ${k}" else "bindsym ${k} ${cfg.binds.${k}}")
-    (lib.attrNames cfg.binds);
+  bindLines = map (
+    k: if cfg.binds.${k} == null then "unbindsym ${k}" else "bindsym ${k} ${cfg.binds.${k}}"
+  ) (lib.attrNames cfg.binds);
 
-  renderMode = name: keys:
+  renderMode =
+    name: keys:
     let
       bound = lib.filterAttrs (_: v: v != null) keys;
       names = lib.attrNames bound;
     in
-    if names == [ ] then [ ]
-    else [ "mode \"${name}\" {" ] ++ (map (k: "    bindsym ${k} ${bound.${k}}") names) ++ [ "}" ];
-  modeLines = lib.concatLists (map (name: renderMode name cfg.modes.${name}) (lib.attrNames cfg.modes));
+    if names == [ ] then
+      [ ]
+    else
+      [ "mode \"${name}\" {" ] ++ (map (k: "    bindsym ${k} ${bound.${k}}") names) ++ [ "}" ];
+  modeLines = lib.concatLists (
+    map (name: renderMode name cfg.modes.${name}) (lib.attrNames cfg.modes)
+  );
 
   # ── startup ───────────────────────────────────────────────────────────────────────────
   scrollmsgBin = if cfg.package != null then "${cfg.package}/bin/scrollmsg" else "scrollmsg";
@@ -538,7 +687,8 @@ let
   # infrastructure a LATER startup command (an agent's own browser, launched onto it) may already
   # expect to exist -- see `virtualOutputLines`'s own comment, above `resolvedDesktopSession`, for
   # the full mechanism and the measured HEADLESS-N offset.
-  startupLines = systemdStartupLines ++ virtualOutputLines ++ neutralStartup ++ (map (c: "exec ${c}") cfg.startup);
+  startupLines =
+    systemdStartupLines ++ virtualOutputLines ++ neutralStartup ++ (map (c: "exec ${c}") cfg.startup);
 
   optionalIf = cond: v: if cond then v else null;
 
@@ -562,7 +712,9 @@ let
   renderedConfig = ''
     # Generated by nixscroll (programs.scroll). Do not edit by hand — changes are overwritten
     # on the next `home-manager switch`. See `man 5 scroll` for what each directive below does.
-  '' + concatStringsSep "\n\n" sections + "\n";
+  ''
+  + concatStringsSep "\n\n" sections
+  + "\n";
 in
 {
   options.programs.scroll = {
@@ -583,7 +735,13 @@ in
     };
 
     xwayland = mkOption {
-      type = types.nullOr (types.enum [ "enable" "disable" "force" ]);
+      type = types.nullOr (
+        types.enum [
+          "enable"
+          "disable"
+          "force"
+        ]
+      );
       default = null;
       description = ''
         `xwayland enable|disable|force`. `null` (the default) omits the directive, which
@@ -644,7 +802,9 @@ in
       colors = mkOption {
         type = types.attrsOf types.str;
         default = { };
-        example = { focused = "#15439e #4b4b4b #e0e0e0 #2e9ef4 #15439e"; };
+        example = {
+          focused = "#15439e #4b4b4b #e0e0e0 #2e9ef4 #15439e";
+        };
         description = ''
           `client.<name> <border> <background> <text> [<indicator> [<child_border>]]` lines,
           one per attribute. Keys are scroll's window-decoration classes, and an unknown key is
@@ -668,17 +828,39 @@ in
       };
       focus = {
         wrapping = mkOption {
-          type = types.nullOr (types.enum [ "yes" "no" "force" "workspace" "stay" ]);
+          type = types.nullOr (
+            types.enum [
+              "yes"
+              "no"
+              "force"
+              "workspace"
+              "stay"
+            ]
+          );
           default = null;
           description = "`focus_wrapping yes|no|force|workspace|stay`. Default (scroll's, when unset here) is `no`.";
         };
         followsMouse = mkOption {
-          type = types.nullOr (types.enum [ "yes" "no" "always" "full" ]);
+          type = types.nullOr (
+            types.enum [
+              "yes"
+              "no"
+              "always"
+              "full"
+            ]
+          );
           default = null;
           description = "`focus_follows_mouse yes|no|always|full`. Default (scroll's, when unset here) is `yes`.";
         };
         onWindowActivation = mkOption {
-          type = types.nullOr (types.enum [ "smart" "urgent" "focus" "none" ]);
+          type = types.nullOr (
+            types.enum [
+              "smart"
+              "urgent"
+              "focus"
+              "none"
+            ]
+          );
           default = null;
           description = "`focus_on_window_activation smart|urgent|focus|none`. Default (scroll's, when unset here) is `focus`.";
         };
@@ -687,7 +869,13 @@ in
 
     layout = {
       defaultOrientation = mkOption {
-        type = types.nullOr (types.enum [ "horizontal" "vertical" "auto" ]);
+        type = types.nullOr (
+          types.enum [
+            "horizontal"
+            "vertical"
+            "auto"
+          ]
+        );
         default = null;
         description = "`default_orientation horizontal|vertical|auto` — the default container layout for new tiled containers.";
       };
@@ -711,23 +899,45 @@ in
       widths = mkOption {
         type = types.nullOr (types.listOf num);
         default = null;
-        example = [ 0.33333333 0.5 0.66666667 1.0 ];
+        example = [
+          0.33333333
+          0.5
+          0.66666667
+          1.0
+        ];
         description = "`layout_widths [<fractions...>]` — the cycle_size stops for column/window width.";
       };
       heights = mkOption {
         type = types.nullOr (types.listOf num);
         default = null;
-        example = [ 0.33333333 0.5 0.66666667 1.0 ];
+        example = [
+          0.33333333
+          0.5
+          0.66666667
+          1.0
+        ];
         description = "`layout_heights [<fractions...>]` — the cycle_size stops for row/window height.";
       };
       defaultMode = {
         position = mkOption {
-          type = types.nullOr (types.enum [ "after" "before" "end" "beg" ]);
+          type = types.nullOr (
+            types.enum [
+              "after"
+              "before"
+              "end"
+              "beg"
+            ]
+          );
           default = null;
           description = "Where new windows are inserted relative to the current one. Part of `layout_default_mode`.";
         };
         focus = mkOption {
-          type = types.nullOr (types.enum [ "focus" "nofocus" ]);
+          type = types.nullOr (
+            types.enum [
+              "focus"
+              "nofocus"
+            ]
+          );
           default = null;
           description = "Whether a newly created window takes focus. Part of `layout_default_mode`.";
         };
@@ -776,7 +986,12 @@ in
         description = "`animations { enabled yes|no ... }`. Global animations on/off. See also `softwareRendering.enable`.";
       };
       style = mkOption {
-        type = types.nullOr (types.enum [ "clip" "scale" ]);
+        type = types.nullOr (
+          types.enum [
+            "clip"
+            "scale"
+          ]
+        );
         default = null;
         description = "`animations { style clip|scale ... }`. Default (scroll's, when unset here) is `scale`.";
       };
@@ -785,14 +1000,46 @@ in
         default = null;
         description = "The `default` animation curve — used by every channel below that is left null.";
       };
-      windowOpen = mkOption { type = types.nullOr animCurveType; default = null; description = "Curve for windows opening."; };
-      windowMove = mkOption { type = types.nullOr animCurveType; default = null; description = "Curve for the `move` command."; };
-      windowSize = mkOption { type = types.nullOr animCurveType; default = null; description = "Curve for cycle_size/set_size/fit_size/toggle_size/resize."; };
-      workspaceSwitch = mkOption { type = types.nullOr animCurveType; default = null; description = "Curve for workspace switching."; };
-      jump = mkOption { type = types.nullOr animCurveType; default = null; description = "Curve for entering/leaving jump mode."; };
-      overview = mkOption { type = types.nullOr animCurveType; default = null; description = "Curve for entering/leaving overview mode."; };
-      fadeIn = mkOption { type = types.nullOr animCurveType; default = null; description = "Opacity curve for a new window while windowOpen is animating."; };
-      fadeOut = mkOption { type = types.nullOr animCurveType; default = null; description = "Opacity curve for a closing window."; };
+      windowOpen = mkOption {
+        type = types.nullOr animCurveType;
+        default = null;
+        description = "Curve for windows opening.";
+      };
+      windowMove = mkOption {
+        type = types.nullOr animCurveType;
+        default = null;
+        description = "Curve for the `move` command.";
+      };
+      windowSize = mkOption {
+        type = types.nullOr animCurveType;
+        default = null;
+        description = "Curve for cycle_size/set_size/fit_size/toggle_size/resize.";
+      };
+      workspaceSwitch = mkOption {
+        type = types.nullOr animCurveType;
+        default = null;
+        description = "Curve for workspace switching.";
+      };
+      jump = mkOption {
+        type = types.nullOr animCurveType;
+        default = null;
+        description = "Curve for entering/leaving jump mode.";
+      };
+      overview = mkOption {
+        type = types.nullOr animCurveType;
+        default = null;
+        description = "Curve for entering/leaving overview mode.";
+      };
+      fadeIn = mkOption {
+        type = types.nullOr animCurveType;
+        default = null;
+        description = "Opacity curve for a new window while windowOpen is animating.";
+      };
+      fadeOut = mkOption {
+        type = types.nullOr animCurveType;
+        default = null;
+        description = "Opacity curve for a closing window.";
+      };
     };
 
     decoration = {
@@ -802,21 +1049,54 @@ in
         description = "`default_decoration border_radius <n>` — GPU-bound. See `softwareRendering.enable`.";
       };
       shadow = {
-        enable = mkOption { type = types.nullOr types.bool; default = null; description = "`default_decoration shadow true|false` — GPU-bound. See `softwareRendering.enable`."; };
-        dynamic = mkOption { type = types.nullOr types.bool; default = null; description = "`default_decoration shadow_dynamic true|false`."; };
-        size = mkOption { type = types.nullOr types.int; default = null; description = "`default_decoration shadow_size <n>`."; };
-        blur = mkOption { type = types.nullOr types.int; default = null; description = "`default_decoration shadow_blur <n>`."; };
+        enable = mkOption {
+          type = types.nullOr types.bool;
+          default = null;
+          description = "`default_decoration shadow true|false` — GPU-bound. See `softwareRendering.enable`.";
+        };
+        dynamic = mkOption {
+          type = types.nullOr types.bool;
+          default = null;
+          description = "`default_decoration shadow_dynamic true|false`.";
+        };
+        size = mkOption {
+          type = types.nullOr types.int;
+          default = null;
+          description = "`default_decoration shadow_size <n>`.";
+        };
+        blur = mkOption {
+          type = types.nullOr types.int;
+          default = null;
+          description = "`default_decoration shadow_blur <n>`.";
+        };
         offset = mkOption {
           type = types.nullOr (types.listOf types.int);
           default = null;
-          example = [ 40 40 ];
+          example = [
+            40
+            40
+          ];
           description = "`default_decoration shadow_offset <x> <y>` — a 2-element `[ x y ]` list.";
         };
-        color = mkOption { type = types.nullOr types.str; default = null; example = "#00000070"; description = "`default_decoration shadow_color <#RRGGBBAA>`."; };
+        color = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "#00000070";
+          description = "`default_decoration shadow_color <#RRGGBBAA>`.";
+        };
       };
       dim = {
-        enable = mkOption { type = types.nullOr types.bool; default = null; description = "`default_decoration dim true|false` — GPU-bound. See `softwareRendering.enable`."; };
-        color = mkOption { type = types.nullOr types.str; default = null; example = "#00000040"; description = "`default_decoration dim_color <#RRGGBBAA>`."; };
+        enable = mkOption {
+          type = types.nullOr types.bool;
+          default = null;
+          description = "`default_decoration dim true|false` — GPU-bound. See `softwareRendering.enable`.";
+        };
+        color = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "#00000040";
+          description = "`default_decoration dim_color <#RRGGBBAA>`.";
+        };
       };
     };
 
@@ -827,17 +1107,49 @@ in
         example = "1234 [ ampersand eacute quotedbl apostrophe ]";
         description = "`jump_labels_keys <string> [<array of strings>]`, written raw exactly as the directive expects.";
       };
-      labelColor = mkOption { type = types.nullOr types.str; default = null; description = "`jump_labels_color <color>`."; };
-      labelBackground = mkOption { type = types.nullOr types.str; default = null; description = "`jump_labels_background <color>`."; };
-      labelScale = mkOption { type = types.nullOr num; default = null; description = "`jump_labels_scale <number>`."; };
-      labelSwallow = mkOption { type = types.nullOr types.bool; default = null; description = "`jump_labels_swallow true|false`."; };
+      labelColor = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        description = "`jump_labels_color <color>`.";
+      };
+      labelBackground = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        description = "`jump_labels_background <color>`.";
+      };
+      labelScale = mkOption {
+        type = types.nullOr num;
+        default = null;
+        description = "`jump_labels_scale <number>`.";
+      };
+      labelSwallow = mkOption {
+        type = types.nullOr types.bool;
+        default = null;
+        description = "`jump_labels_swallow true|false`.";
+      };
     };
 
     gestures.scroll = {
-      enable = mkOption { type = types.nullOr types.bool; default = null; description = "`gesture_scroll_enable true|false` — trackpad layout-scrolling gesture."; };
-      fingers = mkOption { type = types.nullOr types.int; default = null; description = "`gesture_scroll_fingers <number>`."; };
-      sensitivity = mkOption { type = types.nullOr num; default = null; description = "`gesture_scroll_sensitivity <number>` — touchpad. Negative reverses direction."; };
-      sensitivityMouse = mkOption { type = types.nullOr num; default = null; description = "`gesture_scroll_sensitivity_mouse <number>`. Negative reverses direction."; };
+      enable = mkOption {
+        type = types.nullOr types.bool;
+        default = null;
+        description = "`gesture_scroll_enable true|false` — trackpad layout-scrolling gesture.";
+      };
+      fingers = mkOption {
+        type = types.nullOr types.int;
+        default = null;
+        description = "`gesture_scroll_fingers <number>`.";
+      };
+      sensitivity = mkOption {
+        type = types.nullOr num;
+        default = null;
+        description = "`gesture_scroll_sensitivity <number>` — touchpad. Negative reverses direction.";
+      };
+      sensitivityMouse = mkOption {
+        type = types.nullOr num;
+        default = null;
+        description = "`gesture_scroll_sensitivity_mouse <number>`. Negative reverses direction.";
+      };
     };
 
     # NO `snapping` block. All five options rendered `snap_*` directives that scroll rejects on
@@ -846,14 +1158,39 @@ in
 
     bar = {
       enable = mkEnableOption "the scroll status bar (a `bar { ... }` block). No block is written at all unless this is true, regardless of the other bar.* options";
-      position = mkOption { type = types.nullOr (types.enum [ "top" "bottom" ]); default = null; description = "`position top|bottom`."; };
-      statusCommand = mkOption { type = types.nullOr types.str; default = null; example = "while date +'%Y-%m-%d %X'; do sleep 1; done"; description = "`status_command <command>`, run with `sh -c`."; };
-      scrollerIndicator = mkOption { type = types.nullOr types.bool; default = null; description = "`scroller_indicator yes|no`."; };
-      trailsIndicator = mkOption { type = types.nullOr types.bool; default = null; description = "`trails_indicator yes|no`."; };
+      position = mkOption {
+        type = types.nullOr (
+          types.enum [
+            "top"
+            "bottom"
+          ]
+        );
+        default = null;
+        description = "`position top|bottom`.";
+      };
+      statusCommand = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        example = "while date +'%Y-%m-%d %X'; do sleep 1; done";
+        description = "`status_command <command>`, run with `sh -c`.";
+      };
+      scrollerIndicator = mkOption {
+        type = types.nullOr types.bool;
+        default = null;
+        description = "`scroller_indicator yes|no`.";
+      };
+      trailsIndicator = mkOption {
+        type = types.nullOr types.bool;
+        default = null;
+        description = "`trails_indicator yes|no`.";
+      };
       colors = mkOption {
         type = types.attrsOf types.str;
         default = { };
-        example = { statusline = "#ffffff"; background = "#323232"; };
+        example = {
+          statusline = "#ffffff";
+          background = "#323232";
+        };
         description = ''
           A `colors { <key> <value> ... }` sub-block inside `bar`. Keys are scroll-bar's own
           color directive names (`background`, `statusline`, `separator`,
@@ -866,22 +1203,64 @@ in
     };
 
     outputs = mkOption {
-      type = types.attrsOf (types.submodule {
-        options = {
-          resolution = mkOption { type = types.nullOr types.str; default = null; example = "1920x1080@60Hz"; description = "`output <name> resolution <spec>`."; };
-          position = mkOption { type = types.nullOr types.str; default = null; example = "1920 0"; description = "`output <name> position <x> <y>`, written raw as one string."; };
-          background = mkOption { type = types.nullOr types.str; default = null; example = "~/wallpaper.png fill"; description = "`output <name> background <file> <mode>` or `<color> solid_color`, written raw."; };
-          scale = mkOption { type = types.nullOr num; default = null; description = "`output <name> scale <factor>`."; };
-          layout = {
-            type = mkOption { type = types.nullOr (types.enum [ "horizontal" "vertical" ]); default = null; description = "`output <name> layout_type horizontal|vertical`."; };
-            defaultWidth = mkOption { type = types.nullOr num; default = null; description = "`output <name> layout_default_width <fraction>` — per-output override of layout.defaultWidth."; };
-            defaultHeight = mkOption { type = types.nullOr num; default = null; description = "`output <name> layout_default_height <fraction>` — per-output override of layout.defaultHeight."; };
+      type = types.attrsOf (
+        types.submodule {
+          options = {
+            resolution = mkOption {
+              type = types.nullOr types.str;
+              default = null;
+              example = "1920x1080@60Hz";
+              description = "`output <name> resolution <spec>`.";
+            };
+            position = mkOption {
+              type = types.nullOr types.str;
+              default = null;
+              example = "1920 0";
+              description = "`output <name> position <x> <y>`, written raw as one string.";
+            };
+            background = mkOption {
+              type = types.nullOr types.str;
+              default = null;
+              example = "~/wallpaper.png fill";
+              description = "`output <name> background <file> <mode>` or `<color> solid_color`, written raw.";
+            };
+            scale = mkOption {
+              type = types.nullOr num;
+              default = null;
+              description = "`output <name> scale <factor>`.";
+            };
+            layout = {
+              type = mkOption {
+                type = types.nullOr (
+                  types.enum [
+                    "horizontal"
+                    "vertical"
+                  ]
+                );
+                default = null;
+                description = "`output <name> layout_type horizontal|vertical`.";
+              };
+              defaultWidth = mkOption {
+                type = types.nullOr num;
+                default = null;
+                description = "`output <name> layout_default_width <fraction>` — per-output override of layout.defaultWidth.";
+              };
+              defaultHeight = mkOption {
+                type = types.nullOr num;
+                default = null;
+                description = "`output <name> layout_default_height <fraction>` — per-output override of layout.defaultHeight.";
+              };
+            };
           };
-        };
-      });
+        }
+      );
       default = { };
       example = {
-        "DP-1" = { resolution = "2560x1440@144Hz"; position = "0 0"; scale = 1.0; };
+        "DP-1" = {
+          resolution = "2560x1440@144Hz";
+          position = "0 0";
+          scale = 1.0;
+        };
       };
       description = ''
         Per-output settings, keyed by output name (as reported by `scrollmsg -t get_outputs`
@@ -970,8 +1349,14 @@ in
       type = types.attrsOf (types.attrsOf types.str);
       default = { };
       example = {
-        "type:touchpad" = { dwt = "enabled"; tap = "enabled"; natural_scroll = "enabled"; };
-        "type:keyboard" = { xkb_layout = "\"eu\""; };
+        "type:touchpad" = {
+          dwt = "enabled";
+          tap = "enabled";
+          natural_scroll = "enabled";
+        };
+        "type:keyboard" = {
+          xkb_layout = "\"eu\"";
+        };
       };
       description = ''
         Raw passthrough to `input <device> { <key> <value>; ... }` blocks. Keys/device names
@@ -987,7 +1372,10 @@ in
     binds = mkOption {
       type = types.attrsOf (types.nullOr types.str);
       default = { };
-      example = { "Mod4+Return" = "exec kitty"; "Mod4+q" = null; };
+      example = {
+        "Mod4+Return" = "exec kitty";
+        "Mod4+q" = null;
+      };
       description = ''
         Top-level `bindsym <key> <command>` lines. A `null` value emits `unbindsym <key>`
         instead — use it to remove one of scroll's own default bindings without having to
@@ -1080,8 +1468,10 @@ in
     # definition" contract is satisfied even when the rest of this module is switched off.
     {
       programs.scroll.nixdesktop.permittedDrmDevices =
-        if resolvedDesktopSession == null then [ ]
-        else filter (p: p != null) (map drmCardPathOf resolvedDesktopSession.permittedDevices);
+        if resolvedDesktopSession == null then
+          [ ]
+        else
+          filter (p: p != null) (map drmCardPathOf resolvedDesktopSession.permittedDevices);
 
       # `nixdesktop.session` naming something that does not resolve used to leave
       # `permittedDrmDevices` silently empty, no warning, no assertion -- forceable with
@@ -1093,26 +1483,29 @@ in
       # `desktopSessionsProbe.value` is empty or populated -- both are "does not resolve" from the
       # caller's point of view, and gating on non-emptiness (the previous, warning-only version of
       # this check) is exactly what let the empty-table/nixdesktop-absent case through silently.
-      assertions = lib.optional
-        (cfg.nixdesktop.session != null && !(desktopSessionsProbe.value ? ${cfg.nixdesktop.session}))
-        {
-          assertion = false;
-          message = ''
-            programs.scroll.nixdesktop.session names "${toString cfg.nixdesktop.session}", which does
-            not resolve to any nixdesktop.sessions entry on this host${
-              if desktopSessionsProbe.value == { }
-              then " (nixdesktop.sessions is empty here -- nixdesktop was either never composed, or composed with no sessions declared; either way there is nothing this name can resolve to)"
-              else ". Declared: ${concatStringsSep ", " (lib.attrNames desktopSessionsProbe.value)}"
-            }. permittedDrmDevices would otherwise be silently empty, with no error -- for a seated
-            session that means opening no DRM device at all.
-          '';
-        };
+      assertions =
+        lib.optional
+          (cfg.nixdesktop.session != null && !(desktopSessionsProbe.value ? ${cfg.nixdesktop.session}))
+          {
+            assertion = false;
+            message = ''
+              programs.scroll.nixdesktop.session names "${toString cfg.nixdesktop.session}", which does
+              not resolve to any nixdesktop.sessions entry on this host${
+                if desktopSessionsProbe.value == { } then
+                  " (nixdesktop.sessions is empty here -- nixdesktop was either never composed, or composed with no sessions declared; either way there is nothing this name can resolve to)"
+                else
+                  ". Declared: ${concatStringsSep ", " (lib.attrNames desktopSessionsProbe.value)}"
+              }. permittedDrmDevices would otherwise be silently empty, with no error -- for a seated
+              session that means opening no DRM device at all.
+            '';
+          };
     }
 
     (mkIf cfg.enable {
       assertions = [
         {
-          assertion = cfg.decoration.shadow.offset == null || builtins.length cfg.decoration.shadow.offset == 2;
+          assertion =
+            cfg.decoration.shadow.offset == null || builtins.length cfg.decoration.shadow.offset == 2;
           message = "programs.scroll.decoration.shadow.offset must be exactly [ x y ] (2 elements).";
         }
         {
@@ -1147,20 +1540,22 @@ in
       # the same way the `session` assertion above is: `null` (the default) must add NOTHING to
       # this list, not merely an always-true entry, or "naming no layout raises no assertion of
       # our own" could never observe an empty list.
-      ++ lib.optional
-        (cfg.nixdesktop.layout != null && !(displayLayoutsProbe.value ? ${cfg.nixdesktop.layout}))
-        {
-          assertion = false;
-          message = ''
-            programs.scroll.nixdesktop.layout names "${toString cfg.nixdesktop.layout}", which does
-            not resolve to any nixdisplay.layouts entry on this host${
-              if displayLayoutsProbe.value == { }
-              then " (nixdisplay.layouts is empty here -- nixdisplay was either never composed, or composed with no layouts declared; either way there is nothing this name can resolve to)"
-              else ". Declared: ${concatStringsSep ", " (lib.attrNames displayLayoutsProbe.value)}"
-            }. No layout output lines would otherwise be rendered, silently, with no error -- the
-            hand-written `outputs` attrset would still render, giving no sign anything was missing.
-          '';
-        };
+      ++
+        lib.optional
+          (cfg.nixdesktop.layout != null && !(displayLayoutsProbe.value ? ${cfg.nixdesktop.layout}))
+          {
+            assertion = false;
+            message = ''
+              programs.scroll.nixdesktop.layout names "${toString cfg.nixdesktop.layout}", which does
+              not resolve to any nixdisplay.layouts entry on this host${
+                if displayLayoutsProbe.value == { } then
+                  " (nixdisplay.layouts is empty here -- nixdisplay was either never composed, or composed with no layouts declared; either way there is nothing this name can resolve to)"
+                else
+                  ". Declared: ${concatStringsSep ", " (lib.attrNames displayLayoutsProbe.value)}"
+              }. No layout output lines would otherwise be rendered, silently, with no error -- the
+              hand-written `outputs` attrset would still render, giving no sign anything was missing.
+            '';
+          };
 
       # nixdesktop.startup composed but renamed -- the one case that would otherwise render an
       # empty list with no error, indistinguishable from nixdesktop never being imported at all.
@@ -1178,8 +1573,11 @@ in
       # behind the option that consumes it (`layout`/`session`, both `null` by default) means a host
       # that never asks for either integration sees no noise from partially composed sibling
       # namespaces -- exactly the "defaults to rendering nothing" contract the options promise.
-      warnings = nixdesktopStartupProbe.warnings
-        ++ optionals (cfg.nixdesktop.layout != null) (displayLayoutsProbe.warnings ++ displayMonitorsProbe.warnings)
+      warnings =
+        nixdesktopStartupProbe.warnings
+        ++ optionals (cfg.nixdesktop.layout != null) (
+          displayLayoutsProbe.warnings ++ displayMonitorsProbe.warnings
+        )
         ++ optionals (cfg.nixdesktop.session != null) desktopSessionsProbe.warnings;
 
       xdg.configFile."scroll/config".text = renderedConfig;

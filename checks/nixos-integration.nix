@@ -2,7 +2,11 @@
 # Evaluate the NixOS module both with and without nixdesktop's optional
 # compositor registry. Installation must remain standalone, while composition
 # registers the exact same complete Scroll descriptor as system-manager.
-{ pkgs, lib ? pkgs.lib, nixosModule }:
+{
+  pkgs,
+  lib ? pkgs.lib,
+  nixosModule,
+}:
 let
   fakeCscroll = pkgs.writeShellScriptBin "scroll" "exit 0";
 
@@ -26,15 +30,24 @@ let
     };
   };
 
-  evaluate = modules: (lib.evalModules {
-    specialArgs = { inherit pkgs; };
-    modules = [ baseStubs nixosModule ] ++ modules ++ [{
-      programs.scroll = {
-        enable = true;
-        package = fakeCscroll;
-      };
-    }];
-  }).config;
+  evaluate =
+    modules:
+    (lib.evalModules {
+      specialArgs = { inherit pkgs; };
+      modules = [
+        baseStubs
+        nixosModule
+      ]
+      ++ modules
+      ++ [
+        {
+          programs.scroll = {
+            enable = true;
+            package = fakeCscroll;
+          };
+        }
+      ];
+    }).config;
 
   standalone = evaluate [ ];
   composed = evaluate [ desktopStub ];
@@ -58,9 +71,10 @@ let
 
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) results);
 in
-if failed == [ ]
-then pkgs.emptyFile
-else throw ''
-  nixscroll: the NixOS integration is broken. Failing assertions:
-  ${lib.concatMapStringsSep "\n" (failure: "  - ${failure}") failed}
-''
+if failed == [ ] then
+  pkgs.emptyFile
+else
+  throw ''
+    nixscroll: the NixOS integration is broken. Failing assertions:
+    ${lib.concatMapStringsSep "\n" (failure: "  - ${failure}") failed}
+  ''

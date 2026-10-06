@@ -2,7 +2,11 @@
 # Boot an isolated NixOS VM and exercise the packaged cscroll runtime. Every
 # IPC command is bound to a socket proven to have appeared after this VM's own
 # compositor started; the harness never relies on sway/scroll socket fallback.
-{ pkgs, nixosModule, scrollPackage }:
+{
+  pkgs,
+  nixosModule,
+  scrollPackage,
+}:
 let
   config = pkgs.writeText "cscroll-vm.conf" ''
     workspace 1
