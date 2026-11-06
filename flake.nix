@@ -10,7 +10,7 @@
     # module. The public source is pinned in flake.lock; no machine-local source
     # path or independent upstream Scroll revision may bypass this boundary.
     cscroll = {
-      url = "git+https://git.corbet.ch/corbet-foss/cscroll.git?ref=main&allRefs=1";
+      url = "git+https://git.corbet.ch/corbet-foss/cscroll.git?ref=main";
       flake = false;
     };
 
@@ -34,7 +34,7 @@
     # read: that stays a defensive, zero-flake-dependency probe -- only the `probeFact`
     # MECHANISM is consumed from nixhost.
     nixhost = {
-      url = "git+https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git?allRefs=1";
+      url = "git+https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

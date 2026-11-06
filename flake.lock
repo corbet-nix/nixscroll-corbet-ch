@@ -3,7 +3,6 @@
     "cscroll": {
       "flake": false,
       "locked": {
-        "allRefs": true,
         "lastModified": 1790632650,
         "narHash": "sha256-P6PwUzANgWcRafaHn6RXCg8wdqeT0C6qnjSxumyWREY=",
         "rev": "2a778ac41dc7d06a542a7ec40b2b0704c24017f4",
@@ -11,7 +10,6 @@
         "url": "https://git.corbet.ch/corbet-foss/cscroll.git"
       },
       "original": {
-        "allRefs": true,
         "ref": "main",
         "type": "git",
         "url": "https://git.corbet.ch/corbet-foss/cscroll.git"
@@ -88,7 +86,6 @@
         "system-manager": "system-manager"
       },
       "locked": {
-        "allRefs": true,
         "lastModified": 1785465092,
         "narHash": "sha256-p4X1w2Ru1xXAkgxdAfX+Hde879o86rjG/sD0rXprAmM=",
         "rev": "f981649f204947d3a605df13c77fb913a2f70060",
@@ -96,7 +93,6 @@
         "url": "https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git"
       },
       "original": {
-        "allRefs": true,
         "type": "git",
         "url": "https://git.corbet.ch/corbet-nix/nixhost-corbet-ch.git"
       }
