@@ -10,7 +10,7 @@
     # module. The public source is pinned in flake.lock; no machine-local source
     # path or independent upstream Scroll revision may bypass this boundary.
     cscroll = {
-      url = "git+https://git.corbet.ch/corbet-foss/cscroll.git?ref=main";
+      url = "git+https://git.corbet.ch/corbet-libre/cscroll.git?ref=main";
       flake = false;
     };
 

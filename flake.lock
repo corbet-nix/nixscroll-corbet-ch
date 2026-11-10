@@ -7,12 +7,12 @@
         "narHash": "sha256-P6PwUzANgWcRafaHn6RXCg8wdqeT0C6qnjSxumyWREY=",
         "rev": "2a778ac41dc7d06a542a7ec40b2b0704c24017f4",
         "type": "git",
-        "url": "https://git.corbet.ch/corbet-foss/cscroll.git"
+        "url": "https://git.corbet.ch/corbet-libre/cscroll.git"
       },
       "original": {
         "ref": "main",
         "type": "git",
-        "url": "https://git.corbet.ch/corbet-foss/cscroll.git"
+        "url": "https://git.corbet.ch/corbet-libre/cscroll.git"
       }
     },
     "flake-compat": {

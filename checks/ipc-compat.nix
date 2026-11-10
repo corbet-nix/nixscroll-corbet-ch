@@ -128,7 +128,7 @@ let
       has flakeSource ''inputs.scroll-git.follows = "cscroll";''
       && has flakeSource ''inputs.scroll-stable.follows = "cscroll";'';
     "the committed cscroll input follows the remote downstream main branch and is non-flake" =
-      has flakeSource ''url = "git+https://git.corbet.ch/corbet-foss/cscroll.git?ref=main";''
+      has flakeSource ''url = "git+https://git.corbet.ch/corbet-libre/cscroll.git?ref=main";''
       && has flakeSource "flake = false;"
       && !(has flakeSource "path:/home/");
     "Python is available only to patch the installed helper shebang" =
