@@ -1388,7 +1388,7 @@ in
       default = { };
       example = {
         wssplit = {
-          "1" = "workspace split v 0.25 10; mode default";
+          "1" = "virtual_output split down 0.25 10; mode default";
           "Escape" = "mode \"default\"";
         };
       };
