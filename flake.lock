@@ -3,9 +3,11 @@
     "cscroll": {
       "flake": false,
       "locked": {
-        "lastModified": 1790632650,
-        "narHash": "sha256-P6PwUzANgWcRafaHn6RXCg8wdqeT0C6qnjSxumyWREY=",
-        "rev": "2a778ac41dc7d06a542a7ec40b2b0704c24017f4",
+        "lastModified": 1796855870,
+        "narHash": "sha256-zqMJzJ1LVpD+WIJ2T+qnsfZRammhfM7DS+A4TUO5KtQ=",
+        "ref": "main",
+        "rev": "99a40745e4fe95227af5e4d77b000649dca350b1",
+        "revCount": 8690,
         "type": "git",
         "url": "https://git.corbet.ch/corbet-libre/cscroll.git"
       },
