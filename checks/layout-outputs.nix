@@ -147,25 +147,24 @@ let
 
   has = haystack: needle: lib.hasInfix needle haystack;
 
-  # The estate's real Dell, exactly as modules/monitors.nix's own fixtures spell it, WITH the
-  # `identifier`/`aliases` fields already resolved — this stub stands in for the derived output
-  # of nixdisplay's own module, not for its input.
-  dell = {
-    make = "Dell Inc.";
-    model = "DELL U4323QE";
-    serial = "9BQR2P3";
-    identifier = "Dell Inc. DELL U4323QE 9BQR2P3";
+  # A neutral example monitor, WITH the `identifier`/`aliases` fields already resolved — this
+  # stub stands in for the derived output of nixdisplay's own module, not for its input.
+  example = {
+    make = "Example Corp";
+    model = "EX-MON-1";
+    serial = "SN0000001";
+    identifier = "Example Corp EX-MON-1 SN0000001";
     aliases = [ ];
   };
-  dellWithAlias = dell // {
-    aliases = [ { identifier = "Dell Inc. DELL U4323QE (USB-C) 9BQR2P3"; } ];
+  exampleWithAlias = example // {
+    aliases = [ { identifier = "Example Corp EX-MON-1 (USB-C) SN0000001"; } ];
   };
 
   # A complete output entry, matching modules/layouts.nix's own output submodule shape field for
   # field, with every optional left at its neutral/off value — each fixture below overrides only
   # the one or two fields its own behaviour needs, so a test failure names the field that matters.
   base = {
-    monitor = "dell";
+    monitor = "example";
     connector = null;
     match = "identity";
     enable = true;
@@ -176,13 +175,13 @@ let
     transform = "normal";
   };
 
-  transformCfg = t: render [ (withLayout [ (base // { transform = t; }) ] { dell = dell; }) ];
-  identityCfg = render [ (withLayout [ base ] { dell = dell; }) ];
-  aliasCfg = render [ (withLayout [ base ] { dell = dellWithAlias; }) ];
-  disabledCfg = render [ (withLayout [ (base // { enable = false; }) ] { dell = dell; }) ];
-  legacyNamespaceEval = evalScroll [ (withLegacyLayout [ base ] { dell = dell; }) ];
+  transformCfg = t: render [ (withLayout [ (base // { transform = t; }) ] { example = example; }) ];
+  identityCfg = render [ (withLayout [ base ] { example = example; }) ];
+  aliasCfg = render [ (withLayout [ base ] { example = exampleWithAlias; }) ];
+  disabledCfg = render [ (withLayout [ (base // { enable = false; }) ] { example = example; }) ];
+  legacyNamespaceEval = evalScroll [ (withLegacyLayout [ base ] { example = example; }) ];
   legacyNamespaceCfg = legacyNamespaceEval.xdg.configFile."scroll/config".text;
-  legacyMonitorsEval = evalScroll [ (withLegacyMonitors [ base ] { dell = dell; }) ];
+  legacyMonitorsEval = evalScroll [ (withLegacyMonitors [ base ] { example = example; }) ];
   legacyMonitorsCfg = legacyMonitorsEval.xdg.configFile."scroll/config".text;
 
   # Every non-transform field ALSO set on the disabled entry, so "a disabled output renders only
@@ -204,11 +203,11 @@ let
           transform = "90";
         }
       )
-    ] { dell = dell; })
+    ] { example = example; })
   ];
 
   # `connector` matching needs no monitor table entry at all, which is its own fixture, written
-  # out fully rather than merged with `base` (whose `monitor = "dell"` would otherwise leave a
+  # out fully rather than merged with `base` (whose `monitor = "example"` would otherwise leave a
   # dangling, unused reference in the fixture).
   connectorOnlyCfg = render [
     (withLayout [
@@ -315,13 +314,13 @@ let
     # own header in home/scroll.nix), not a build failure, so this is worth proving explicitly
     # rather than trusting `renderOutput`'s own quoting to be reused correctly.
     "an identity with embedded spaces is emitted quoted" =
-      has identityCfg ''output "Dell Inc. DELL U4323QE 9BQR2P3"'';
+      has identityCfg ''output "Example Corp EX-MON-1 SN0000001"'';
 
     # ── ALIAS VARIANTS ───────────────────────────────────────────────────────────────────────
     "the monitor's own identity produces a block" =
-      has aliasCfg ''output "Dell Inc. DELL U4323QE 9BQR2P3"'';
+      has aliasCfg ''output "Example Corp EX-MON-1 SN0000001"'';
     "the alias's identity produces its OWN separate block too" =
-      has aliasCfg ''output "Dell Inc. DELL U4323QE (USB-C) 9BQR2P3"'';
+      has aliasCfg ''output "Example Corp EX-MON-1 (USB-C) SN0000001"'';
 
     # ── A DISABLED OUTPUT RENDERS ONLY `disable` ─────────────────────────────────────────────
     # nixniri's own `renderOutputBlock` is `if !o.enable then [ "off" ] else [...]` -- a short
@@ -331,10 +330,10 @@ let
     # short-circuit, proven here against a fixture (`richDisabledCfg`) that sets mode/scale/
     # position/transform to real, non-null values specifically so there is something to leak.
     "enable = false renders scroll's own disable directive" =
-      has disabledCfg ''output "Dell Inc. DELL U4323QE 9BQR2P3" disable'';
+      has disabledCfg ''output "Example Corp EX-MON-1 SN0000001" disable'';
     "an enabled output emits no disable line at all" = !(has identityCfg "disable");
     "a disabled output renders ONLY disable -- mode/scale/position/transform are all suppressed, not merely absent because they happened to be null" =
-      has richDisabledCfg ''output "Dell Inc. DELL U4323QE 9BQR2P3" disable''
+      has richDisabledCfg ''output "Example Corp EX-MON-1 SN0000001" disable''
       && !(has richDisabledCfg "transform")
       && !(has richDisabledCfg "mode 1920x1080")
       && !(has richDisabledCfg "scale 1.5")
@@ -357,18 +356,18 @@ let
             modeline = "148.50 1920 2008 2052 2200 1080 1084 1089 1125 +hsync +vsync";
           }
         )
-      ] { dell = dell; })
+      ] { example = example; })
     ]) "modeline 148.50 1920 2008 2052 2200 1080 1084 1089 1125 +hsync +vsync";
 
     "a bare mode gains scroll's required Hz suffix" = has (render [
-      (withLayout [ (base // { mode = "1920x1080@60"; }) ] { dell = dell; })
+      (withLayout [ (base // { mode = "1920x1080@60"; }) ] { example = example; })
     ]) "mode 1920x1080@60Hz";
 
     "a mode with no refresh rate is passed through with no Hz appended" =
       has (render [
-        (withLayout [ (base // { mode = "1920x1080"; }) ] { dell = dell; })
+        (withLayout [ (base // { mode = "1920x1080"; }) ] { example = example; })
       ]) "mode 1920x1080"
-      && !(has (render [ (withLayout [ (base // { mode = "1920x1080"; }) ] { dell = dell; }) ]) "Hz");
+      && !(has (render [ (withLayout [ (base // { mode = "1920x1080"; }) ] { example = example; }) ]) "Hz");
 
     "modeline takes precedence over mode when both are somehow set" =
       !(has (render [
@@ -380,7 +379,7 @@ let
               modeline = "148.50 1920 2008 2052 2200 1080 1084 1089 1125 +hsync +vsync";
             }
           )
-        ] { dell = dell; })
+        ] { example = example; })
       ]) "mode 1920x1080@60Hz");
 
     # ── SCALE AND POSITION ───────────────────────────────────────────────────────────────────
@@ -397,7 +396,7 @@ let
               };
             }
           )
-        ] { dell = dell; })
+        ] { example = example; })
       ]) "scale 1.5"
       && has (render [
         (withLayout [
@@ -411,7 +410,7 @@ let
               };
             }
           )
-        ] { dell = dell; })
+        ] { example = example; })
       ]) "position 1920 0";
 
     # ── NO nixdisplay AT ALL: renders nothing extra, never an error ─────────────────────────
@@ -419,7 +418,7 @@ let
       let
         cfg = render [ ];
       in
-      !(has cfg "output \"Dell") && !(has cfg "output \"DP-1\"") && lib.stringLength cfg > 100;
+      !(has cfg "output \"Example") && !(has cfg "output \"DP-1\"") && lib.stringLength cfg > 100;
 
     "nixdisplay resolves layouts while legacy nixdesktop layouts and monitors alone do not" =
       let
@@ -427,8 +426,8 @@ let
           x: has x.message "programs.scroll.nixdesktop.layout"
         ) legacyNamespaceEval.assertions;
       in
-      has identityCfg ''output "Dell Inc. DELL U4323QE 9BQR2P3"''
-      && !(has legacyNamespaceCfg ''output "Dell Inc. DELL U4323QE 9BQR2P3"'')
+      has identityCfg ''output "Example Corp EX-MON-1 SN0000001"''
+      && !(has legacyNamespaceCfg ''output "Example Corp EX-MON-1 SN0000001"'')
       && lib.length ours == 1
       && !(lib.head ours).assertion;
 
@@ -436,8 +435,8 @@ let
       let
         ours = lib.filter (m: has m "nixdisplay.monitors") legacyMonitorsEval.warnings;
       in
-      has identityCfg ''output "Dell Inc. DELL U4323QE 9BQR2P3"''
-      && !(has legacyMonitorsCfg ''output "Dell Inc. DELL U4323QE 9BQR2P3"'')
+      has identityCfg ''output "Example Corp EX-MON-1 SN0000001"''
+      && !(has legacyMonitorsCfg ''output "Example Corp EX-MON-1 SN0000001"'')
       && lib.length ours == 1;
 
     # A monitor slug the probed table does not contain renders NO stanza, silently — nixdisplay's
@@ -449,7 +448,7 @@ let
       let
         cfg = render [ (withLayout [ base ] { }) ];
       in
-      lib.isString cfg && !(has cfg "output \"Dell");
+      lib.isString cfg && !(has cfg "output \"Example");
 
     # ── FACT-WIRING: the warnings this module raises when nixdisplay/nixdesktop is only PARTLY composed ──
     #
