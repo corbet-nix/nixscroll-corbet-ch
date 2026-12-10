@@ -6,7 +6,7 @@
         "lastModified": 1796855870,
         "narHash": "sha256-zqMJzJ1LVpD+WIJ2T+qnsfZRammhfM7DS+A4TUO5KtQ=",
         "ref": "main",
-        "rev": "99a40745e4fe95227af5e4d77b000649dca350b1",
+        "rev": "280375c061ad5777c60967cc403851f356fdf106",
         "revCount": 8690,
         "type": "git",
         "url": "https://git.corbet.ch/corbet-libre/cscroll.git"
