@@ -3,11 +3,11 @@
     "cscroll": {
       "flake": false,
       "locked": {
-        "lastModified": 1796855870,
-        "narHash": "sha256-zqMJzJ1LVpD+WIJ2T+qnsfZRammhfM7DS+A4TUO5KtQ=",
+        "lastModified": 1796897916,
+        "narHash": "sha256-52H5Ilxi2mGhx6tlyr8izizvXK1HC5NFjbyYqYdXsGc=",
         "ref": "main",
-        "rev": "280375c061ad5777c60967cc403851f356fdf106",
-        "revCount": 8690,
+        "rev": "96e7d70fe7e7cc5a3fd833db3a17ceb57331f1bf",
+        "revCount": 8691,
         "type": "git",
         "url": "https://git.corbet.ch/corbet-libre/cscroll.git"
       },
@@ -119,11 +119,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796541329,
-        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
+        "lastModified": 1796840808,
+        "narHash": "sha256-CiN1yJeCXmymj87irCF6TEvUCqZU7dRwN0C91bQ5t/Y=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
         "type": "github"
       },
       "original": {
@@ -185,11 +185,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796804814,
-        "narHash": "sha256-zlaF96d0c89u4Rgw6tPLtXw3LRIyHjroluHduMADpEU=",
+        "lastModified": 1797080003,
+        "narHash": "sha256-waeBP5YpV65BSmuVVsRk0wAfNfFaCFfGgg0x00L07i4=",
         "owner": "Diax170",
         "repo": "scroll-flake",
-        "rev": "a4af0a3b95bbbdb10287f1e570a2c3fe2ca8de37",
+        "rev": "ed345dd743d0d04577c3e6454058d347e9286c67",
         "type": "github"
       },
       "original": {
